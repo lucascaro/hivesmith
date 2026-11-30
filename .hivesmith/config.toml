@@ -1,0 +1,6 @@
+# Per-project hivesmith settings.
+
+[branch-sweep]
+# Ignored directories that /branch-sweep may delete with a worktree, on top of its
+# built-in list. .rendered is install.sh output; .plans is plan-html review scratch.
+regenerable = [".rendered", ".plans"]
