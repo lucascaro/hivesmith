@@ -2,7 +2,7 @@
 
 - **Spec:** [docs/product-specs/105-add-a-skill-that-safely-cleans-up-finished-worktr.md](../../product-specs/105-add-a-skill-that-safely-cleans-up-finished-worktr.md)
 - **Issue:** #105
-- **Status:** active
+- **Status:** completed
 - **PR:** #106
 - **Branch:** `feature/105-branch-sweep`
 - **Phase:** —
@@ -346,4 +346,4 @@ Plus the full AGENTS.md suite: the shellcheck list, script suites, install smoke
     - non-goals — PASS — carried over; docs-only delta.
     - doc accuracy — PASS — spec, changeset and SKILL.md match sweep.sh both ways; `sync-preamble --check` and portability (120) pass.
     - decision records — PASS — `hs-decision check`: 0 rules ok; no accepted records.
-  - 2026-11-30 proposed records: 20261130-deleting-a-branch-on-origin-requires-a-pr-whose-h
+  - 2026-11-30 proposed records: 20261130-deleting-a-branch-on-origin-requires-a-pr-whose-he

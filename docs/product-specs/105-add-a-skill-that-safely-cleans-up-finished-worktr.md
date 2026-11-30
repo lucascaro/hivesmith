@@ -5,12 +5,13 @@ type: enhancement
 complexity: M
 priority: P2
 pr: 106
-stage: GATE
+shipped: 2026-11-30
+stage: DONE
 ---
 
 # Add a skill that safely cleans up finished worktrees and branches
 
-- **Exec plan:** [docs/exec-plans/active/105-add-a-skill-that-safely-cleans-up-finished-worktr.md](../exec-plans/active/105-add-a-skill-that-safely-cleans-up-finished-worktr.md) (or completed/)
+- **Exec plan:** [docs/exec-plans/completed/105-add-a-skill-that-safely-cleans-up-finished-worktr.md](../exec-plans/completed/105-add-a-skill-that-safely-cleans-up-finished-worktr.md) (or completed/)
 
 ## Problem
 
