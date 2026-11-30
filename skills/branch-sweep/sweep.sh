@@ -89,8 +89,8 @@ if [ "$OFFLINE" -eq 0 ] && git remote get-url origin >/dev/null 2>&1 \
     && git fetch --quiet origin 2>/dev/null \
     && REMOTE_HEADS="$(git ls-remote --heads origin 2>/dev/null | sed 's#refs/heads/##')" \
     && PRS="$(gh pr list --state all --limit "$PR_LIMIT" \
-        --json number,state,headRefName,headRefOid,isCrossRepository,author \
-        --jq '.[] | [.number, .state, .headRefName, .headRefOid, .isCrossRepository, .author.login, .author.is_bot] | @tsv' 2>/dev/null)"; then
+        --json number,state,headRefName,headRefOid,isCrossRepository,author,baseRefName \
+        --jq '.[] | [.number, .state, .headRefName, .headRefOid, .isCrossRepository, .author.login, .author.is_bot, .baseRefName] | @tsv' 2>/dev/null)"; then
     GH_STATE="online"
 fi
 PR_TRUNCATED=0
@@ -140,9 +140,10 @@ is_live() { # $1 = canonical worktree path
 # ---------- helpers ----------
 clean() { printf '%s' "$*" | tr '\t\n' '  ' | sed 's/  *$//'; }
 
+UNIQ_REFS="$DEF_REFS"   # what counts as "in the default branch"; origin's only, for remote items
 unique_count() { # tip -> commits not reachable from the default branch
     # shellcheck disable=SC2086
-    git rev-list --count "$1" --not $DEF_REFS
+    git rev-list --count "$1" --not $UNIQ_REFS
 }
 
 net_zero() { # tip -> 0 when the tip's tree equals the merge-base tree
@@ -194,6 +195,11 @@ classify_commits() {
         n="$(printf '%s\n' "$rows" | awk -F'\t' '$2=="OPEN"{print $1; exit}')"
         if [ -n "$n" ]; then printf 'keep\topen-pr\t#%s\n' "$n"; return; fi
     fi
+    if [ -n "$name" ] && [ -n "$PRS" ]; then
+        # A branch that an open (stacked) PR targets is still in use.
+        n="$(printf '%s\n' "$PRS" | awk -F'\t' -v b="$name" '$2=="OPEN" && $8==b {print $1; exit}')"
+        if [ -n "$n" ]; then printf 'keep\tbase-of-open-pr\t#%s targets it\n' "$n"; return; fi
+    fi
     uniq="$(unique_count "$tip")"
     if [ "$uniq" -eq 0 ]; then printf 'safe\tno-unique-commits\t\n'; return; fi
     if [ -n "$rows" ]; then
@@ -244,27 +250,30 @@ scan() {
     flush_wt() {
         [ -n "$wt" ] || return 0
         local canon bucket reason detail res note="" dirty ign
-        if [ "$prunable" -eq 1 ]; then emit "wt:$wt" prunable report prunable-worktree "$head" "" "directory missing; cleared by git worktree prune"; return; fi
         canon="$(cd "$wt" 2>/dev/null && pwd -P || printf '%s' "$wt")"
         if [ "$idx" -eq 1 ]; then emit "wt:$wt" worktree keep main-worktree "$head" "" "$branch"; return; fi
         if [ "$canon" = "$CUR_WT" ]; then emit "wt:$wt" worktree keep current-worktree "$head" "" "$branch"; return; fi
         if [ "$locked" -eq 1 ]; then emit "wt:$wt" worktree keep locked "$head" "" "$branch"; return; fi
-        if [ "$LIVE_OK" -eq 0 ]; then emit "wt:$wt" worktree keep liveness-unknown "$head" "" "cannot list process cwds"; return; fi
-        if is_live "$canon"; then emit "wt:$wt" worktree keep live-process "$head" "" "a process has its cwd here"; return; fi
+        # A prunable entry's directory is missing or moved: nothing can be live in it, and
+        # there is no working tree to inspect. Its commits are classified like any other.
+        if [ "$prunable" -eq 0 ] && [ "$LIVE_OK" -eq 0 ]; then emit "wt:$wt" worktree keep liveness-unknown "$head" "" "cannot list process cwds"; return; fi
+        if [ "$prunable" -eq 0 ] && is_live "$canon"; then emit "wt:$wt" worktree keep live-process "$head" "" "a process has its cwd here"; return; fi
         if [ "$branch" = "$DEFAULT" ]; then emit "wt:$wt" worktree keep default-branch "$head" "" "$branch"; return; fi
         if [ -n "$branch" ]; then
             res="$(classify_commits "$head" "$branch")"
         else
             # shellcheck disable=SC2086
-            if [ "$(git rev-list --count "$head" --not $DEF_REFS --remotes)" -eq 0 ]; then
+            if [ "$(git rev-list --count "$head" --not $DEF_REFS --branches --remotes)" -eq 0 ]; then
                 res="$(printf 'safe\tdetached-reachable\t')"
             else
                 res="$(classify_commits "$head" "")"
-                case "$res" in keep*) res="$(printf 'ambiguous\tdetached-unreferenced\t%s commits reachable from no branch or remote' "$(git rev-list --count "$head" --not $DEF_REFS --remotes)")" ;; esac
+                case "$res" in keep*) res="$(printf 'ambiguous\tdetached-unreferenced\t%s commits reachable from no branch or remote%s' "$(git rev-list --count "$head" --not $DEF_REFS --branches --remotes)" "$([ "$prunable" -eq 1 ] && printf '; directory missing or moved: recover with git worktree repair <new-path> or git branch <name> %s' "$head")")" ;; esac
             fi
         fi
         bucket="${res%%	*}"; res="${res#*	}"; reason="${res%%	*}"; detail="${res#*	}"
-        if [ "$bucket" != keep ]; then
+        if [ "$prunable" -eq 1 ]; then
+            detail="directory missing or moved${detail:+; $detail}"
+        elif [ "$bucket" != keep ]; then
             dirty="$(git -C "$wt" status --porcelain --untracked-files=all 2>/dev/null | sed 's/^...//' || true)"
             if [ -n "$dirty" ]; then
                 bucket=ambiguous; reason=uncommitted-changes
@@ -319,7 +328,10 @@ EOF
             case "$b" in dependabot/*|renovate/*) bot="${bot:-bot}" ;; esac
             if [ -n "$bot" ]; then emit "rm:$b" remote keep bot "$tip" "" "$bot"; continue; fi
             if ! git cat-file -e "$tip^{commit}" 2>/dev/null; then emit "rm:$b" remote keep unfetched "$tip" "" "origin sha not available locally"; continue; fi
+            # Deleting on origin: only origin's default branch proves the commits survive there.
+            if git rev-parse -q --verify "refs/remotes/origin/$DEFAULT" >/dev/null; then UNIQ_REFS="refs/remotes/origin/$DEFAULT"; fi
             res="$(classify_commits "$tip" "$b")"
+            UNIQ_REFS="$DEF_REFS"
             bucket="${res%%	*}"; res="${res#*	}"; reason="${res%%	*}"; detail="${res#*	}"; note=""
             if [ "$bucket" = safe ]; then note="$(spec_note "$b")"; fi
             emit "rm:$b" remote "$bucket" "$reason" "$tip" "$note" "$detail"
@@ -458,8 +470,9 @@ case "$CMD" in
                     fi ;;
             esac
         done < "$PLAN"
-        git worktree prune
-        git gc --auto --quiet
+        # No blanket `git worktree prune`: prunable entries are items, removed only when
+        # confirmed. gc's own worktree pruning is disabled for the same reason.
+        git -c gc.worktreePruneExpire=never gc --auto --quiet
         set -e
         printf 'branch-sweep: removed %s item(s)\n' "$removed"
         [ -n "$skipped" ] && printf 'Skipped:\n%s' "$skipped"

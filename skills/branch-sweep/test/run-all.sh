@@ -90,8 +90,8 @@ GH
 commit() { # file content msg
     printf '%s\n' "$2" > "$1"; git add "$1"; git commit -q -m "$3"
 }
-pr() { # number state head oid [cross] [login] [is_bot]
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "${5:-false}" "${6:-me}" "${7:-false}" >> "$GH_STUB_PRS"
+pr() { # number state head oid [cross] [login] [is_bot] [base]
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "${5:-false}" "${6:-me}" "${7:-false}" "${8:-main}" >> "$GH_STUB_PRS"
 }
 squash_into_main() { # branch
     git checkout -q main && git merge -q --squash "$1" && git commit -q -m "squash $1" && git push -q origin main && git fetch -q origin
@@ -387,6 +387,42 @@ test_stale_tracking_ref_unreferenced_is_ambiguous() {
     git --git-dir="$O" update-ref -d refs/heads/s2
     scan >/dev/null
     assert_eq "$(row tr:s2)" "ambiguous stale-tracking-ref-unreferenced"
+}
+
+# ---------- review round 1 regressions ----------
+test_prunable_detached_unreferenced_survives_apply() {
+    setup; git worktree add -q --detach "$T/d" main
+    (cd "$T/d" && commit d.txt x "detached work"); c="$(git -C "$T/d" rev-parse HEAD)"
+    mv "$T/d" "$T/d-moved"
+    scan --offline >/dev/null
+    assert_eq "$(row "wt:$TR/d")" "ambiguous detached-unreferenced" || return 1
+    "$SWEEP" apply --offline >/dev/null 2>&1
+    git worktree list --porcelain | grep -qxF "worktree $TR/d" || { echo "  prunable entry removed without approval" >&2; return 1; }
+    git -C "$T/d-moved" worktree repair >/dev/null 2>&1 && [ "$(git -C "$T/d-moved" rev-parse HEAD)" = "$c" ] || { echo "  moved worktree no longer repairable" >&2; return 1; }
+}
+
+test_prunable_branch_worktree_is_safe_and_removed() {
+    setup; git worktree add -q -b w1 "$T/w1" main; rm -rf "$T/w1"
+    scan --offline >/dev/null
+    assert_eq "$(row "wt:$TR/w1")" "safe no-unique-commits" || return 1
+    "$SWEEP" apply --offline >/dev/null 2>&1 || return 1
+    if git worktree list --porcelain | grep -qF "$TR/w1"; then echo "  entry survived" >&2; return 1; fi
+    if git rev-parse -q --verify refs/heads/w1 >/dev/null; then echo "  branch survived" >&2; return 1; fi
+    assert_contains "$(scan --offline)" "Safe (0)"
+}
+
+test_remote_not_safe_when_only_local_main_has_it() {
+    setup; commit x.txt local "unpushed on main"; git push -q origin main:refs/heads/r
+    git fetch -q origin
+    scan >/dev/null
+    assert_eq "$(row rm:r)" "keep unmerged"
+}
+
+test_base_of_open_stacked_pr_is_keep() {
+    setup; git push -q origin main:refs/heads/base1; git fetch -q origin
+    pr 11 OPEN feat2 0000000000000000000000000000000000000000 false me false base1
+    scan >/dev/null
+    assert_eq "$(row rm:base1)" "keep base-of-open-pr"
 }
 
 TESTS="${*:-$(declare -F | awk '{print $3}' | grep '^test_')}"

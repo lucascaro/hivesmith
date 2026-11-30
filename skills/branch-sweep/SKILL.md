@@ -59,14 +59,14 @@ After any other option, continue with this skill.
 | **safe** | Done, and nothing unrecoverable would be lost | Removed after **one** confirmation for the whole set |
 | **ambiguous** | Looks done, but removing it would lose something; the report says what | Removed only if the operator approves **that item** |
 | **keep** | Not done, in use, or never removable | Never offered |
-| **report** | Stash entries and prunable worktree entries | Listed only |
+| **report** | Stash entries | Listed only |
 
 **Safe signals:**
 - `no-unique-commits`: nothing beyond the default branch.
 - `merged-pr`: a same-repo PR was MERGED and its `headRefOid` equals the tip.
 - `content-in-default`: the branch's net change is patch-equivalent in the default branch (a squash commit built on the merge-base, then `git cherry`).
 - `closed-pr-recoverable`: a PR was closed unmerged, and GitHub still holds `refs/pull/N/head` at the tip. The report prints the recovery command.
-- `detached-reachable`: a detached-HEAD worktree whose HEAD is reachable from the default branch or a remote.
+- `detached-reachable`: a detached-HEAD worktree whose HEAD is reachable from a branch, a remote or the default branch.
 - `stale-tracking-ref`: the branch is gone on origin, and its commits are held elsewhere.
 
 `spec-done` is a note, from a completed plan's `Branch:` or a DONE spec's `pr:`. It never changes a bucket. **Age is never a signal.**
@@ -79,6 +79,7 @@ After any other option, continue with this skill.
 - net-zero (reverted) work;
 - a detached HEAD with unreferenced commits;
 - a stale tracking ref that is the only holder of its commits;
+- a prunable detached entry whose commits are held nowhere else;
 - a pushed branch while offline, when the PR state is unknown.
 
 **Keep:**
@@ -86,11 +87,11 @@ After any other option, continue with this skill.
 - a worktree with a live process, meaning a process cwd inside it;
 - `liveness-unknown`, when process cwds can't be listed;
 - a locked worktree;
-- an open PR;
+- an open PR, or the base branch of an open (stacked) PR;
 - a bot branch;
 - `unmerged` work with no done signal.
 
-A worktree and the branch checked out in it are one item.
+A worktree and the branch checked out in it are one item. A **prunable** worktree entry, whose directory is missing or moved, is classified by its commits like any other worktree. Removing it deletes only that entry, never a blanket `git worktree prune`. A detached entry whose commits are held nowhere else is ambiguous, and the report shows the `git worktree repair` recovery path.
 
 **Regenerable ignored directories** are deleted with a worktree without asking: `node_modules`, `dist`, `build`, `.next`, `target`, `.venv`, `__pycache__`, `coverage` and `graphify-out`, matched at any depth. A repo adds its own in `.hivesmith/config.toml`:
 

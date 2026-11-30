@@ -307,6 +307,8 @@ Plus the full AGENTS.md suite: the shellcheck list, script suites, install smoke
 - **2026-11-29** — Implement: empty plan columns are written as `-`. Why: tab is IFS whitespace, so `read` collapsed empty columns and made every unchanged row look changed to apply's TOCTOU check.
 - **2026-11-29** — Implement: offline, a branch with an upstream or tracking ref and unique commits is `offline-pr-unknown` (ambiguous); a never-pushed branch is `unmerged` (keep). Why: the spec's "items that depend on a PR become ambiguous" needs a concrete test of "depends on a PR" offline.
 - **2026-11-29** — Implement: `gh pr list --jq` produces TSV, so there is no jq dependency.
+- **2026-11-29** — Review iter 1 escalated: the blanket `git worktree prune` deleted report-only prunable entries, the last ref to detached commits. Operator chose to classify prunable entries like worktrees: each is removed alone with `git worktree remove` (which works on a missing directory), and a detached entry with unreferenced commits is ambiguous with a repair hint. `gc --auto` now runs with `gc.worktreePruneExpire=never`.
+- **2026-11-29** — Review iter 1 minors, both fixed at the operator's request. Remote items count "no unique commits" against `origin/<default>` only. A branch targeted by an open PR (`baseRefName`) is keep `base-of-open-pr`.
 
 ## Progress
 
@@ -317,5 +319,7 @@ Plus the full AGENTS.md suite: the shellcheck list, script suites, install smoke
 ## Open questions
 
 ## PR convergence ledger
+
+- **2026-11-29 iter 1** — verdict: REQUEST_CHANGES; mergeable: MERGEABLE; findings_hash: 5f21ae7fe7f926fc3c591c685827d58c752bc5e1830d60e366bc728a4b978120; threads_open: 0; action: escalated:risky-fix-needs-human-decision; head_sha: c714527.
 
 ## Gate verdict
