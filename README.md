@@ -52,6 +52,7 @@ The table below uses bare slash commands for hosts that support them (such as Cl
 | `/code-garden` | Daily incremental code-hygiene sweep — rotate one category (stale refs, deprecated usage, dead code, lint drift, dep patches, TODO triage, test gaps, flaky tests), fix one bounded thing, open at most one small PR; ledger in `.hivesmith/garden-ledger.md` |
 | `/brain-ask <question>` | Search the brain and answer with citations |
 | `/brain-garden` | Tend `~/.hivesmith/brain/`: regenerate the index, archive expired entries, surface promotion + dedupe candidates |
+| `/branch-sweep [--offline]` | Clean up finished worktrees, local and remote branches and stale tracking refs in the current repo, even after squash merges. Sorts everything into safe / ambiguous / keep, removes the safe set on one confirmation, asks per item for anything that would lose work, and never touches stash |
 | `/brain-promote [<slug>]` | Broaden a brain entry's scope (project → user / ecosystem / universal). The only path that broadens scope. With no slug, presents a picker. |
 
 **Review and release**
@@ -205,7 +206,7 @@ Runs `git pull --ff-only` in the clone, then re-runs itself from the freshly pul
 
 ### Upgrade check
 
-You rarely need to run that by hand. A few front-door skills — `/brainstorm`, `/feature-loop`, `/feature-next`, `/pr-queue` and `/review-pr` — start by running `~/.hivesmith/bin/hs-upgrade-check`. When the clone is behind its upstream, the skill asks before doing anything else:
+You rarely need to run that by hand. A few front-door skills — `/brainstorm`, `/branch-sweep`, `/feature-loop`, `/feature-next`, `/pr-queue` and `/review-pr` — start by running `~/.hivesmith/bin/hs-upgrade-check`. When the clone is behind its upstream, the skill asks before doing anything else:
 
 - **Upgrade now** — runs `install.sh --update`, then stops so you can reload or restart the session and invoke the skill again on the new version.
 - **Ask me later** — no more prompts until tomorrow.
