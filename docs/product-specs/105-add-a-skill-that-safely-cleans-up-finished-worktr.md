@@ -29,7 +29,7 @@ An operator who runs many features in parallel (Hive sessions, Claude Code workt
 - **Keep** covers the default branch, the current worktree, any worktree with a live session or process in it, branches with an open PR, and bot or fork branches.
 - The report is short. Safe items appear as counts grouped by reason, with detail on request. Ambiguous and keep-for-a-reason items appear one by one.
 - One confirmation removes the whole safe set. Each ambiguous item needs its own explicit OK. Keep items are never offered.
-- Removing a worktree also removes its local branch when that branch is safe. Remote branches are deleted on GitHub. Stale remote-tracking refs and leftover worktree metadata are pruned, and repo garbage collection runs after the deletions.
+- Removing a worktree also removes its local branch when that branch is safe. Remote branches are deleted on GitHub. Confirmed stale remote-tracking refs and leftover worktree entries are removed one by one, and repo garbage collection runs after the deletions.
 - Stash entries are listed with their age and source branch, and are never dropped.
 - Without GitHub (offline or no `gh` auth), the skill still runs on the offline signals. Items that depend on a PR become ambiguous, no remote branch is deleted, and the report says GitHub was unavailable.
 

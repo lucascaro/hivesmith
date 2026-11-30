@@ -121,7 +121,7 @@ Scan never deletes a ref, a worktree or a stash. Its only writes are `plan.tsv`,
   1. `git worktree remove <path>`, adding `--force` only for an approved ambiguous dirty worktree.
   2. `git update-ref -d refs/heads/<b> <scanned_tip>`, an atomic compare-and-delete. It is skipped when the branch's worktree removal failed, and refused when `git worktree list --porcelain` still shows the branch checked out anywhere.
   3. Online only: `git push --force-with-lease=refs/heads/<b>:<scanned_sha> origin :refs/heads/<b>`, a compare-and-swap delete. If someone pushed since the scan, the lease fails and the push is refused. Approved stale tracking refs are removed with `git update-ref -d refs/remotes/origin/<b> <sha>`.
-  4. Housekeeping: `git worktree prune` and `git gc --auto`. There is no blanket `fetch --prune`: only confirmed tracking refs are removed.
+  4. Housekeeping: `git gc --auto` with `gc.worktreePruneExpire=never`. There is no blanket `git worktree prune` and no blanket `fetch --prune`: only confirmed prunable entries and tracking refs are removed.
 - **Never** runs any `git stash` command.
 
 **Rules.** Each item goes through these in order and the first match wins.
@@ -164,7 +164,6 @@ Scan never deletes a ref, a worktree or a stash. Its only writes are `plan.tsv`,
 - `stale-tracking-ref`: a tracking ref whose branch is gone on origin and whose sha is reachable from the default branch or a local branch, matches a PR ref, or passes the squash check.
 
 *Report only (never offered):*
-- `prunable-worktree`, which apply's `git worktree prune` clears;
 - stash entries, with age and source branch.
 
 Notes:

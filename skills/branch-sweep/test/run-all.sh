@@ -16,6 +16,8 @@ export GIT_CONFIG_GLOBAL=/dev/null
 export GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com
 export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+# An inherited repo location (a git hook, an exported GIT_DIR) would aim the fixtures at a real repo.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_NAMESPACE
 
 REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
 SWEEP="$REPO/skills/branch-sweep/sweep.sh"
@@ -184,6 +186,17 @@ test_ignored_non_regenerable_is_ambiguous() {
     assert_eq "$(row "wt:$TR/w3")" "safe no-unique-commits"
 }
 
+test_invalid_regenerable_entry_is_rejected() {
+    setup; mkdir -p .hivesmith
+    for bad in 'a|.*' 'x/y' 'a(b'; do
+        printf '[branch-sweep]\nregenerable = ["%s"]\n' "$bad" > .hivesmith/config.toml
+        rm -f "$(git rev-parse --git-common-dir)/branch-sweep/plan.tsv"
+        "$SWEEP" scan --offline >/dev/null 2>&1; rc=$?
+        assert_eq "$rc" "2" || return 1
+        if [ -f "$(git rev-parse --git-common-dir)/branch-sweep/plan.tsv" ]; then echo "  plan written for [$bad]" >&2; return 1; fi
+    done
+}
+
 test_detached_head_unreferenced_is_ambiguous() {
     setup; git worktree add -q --detach "$T/d" main
     (cd "$T/d" && commit d.txt x "detached work")
@@ -246,7 +259,6 @@ test_live_process_sibling_prefix_not_matched() {
 test_liveness_unknown_is_keep() {
     setup; git worktree add -q -b w1 "$T/w1" main
     printf '#!/bin/sh\nexit 1\n' > "$T/bin/lsof"; chmod +x "$T/bin/lsof"
-    if [ -d /proc/self ]; then return 77; fi   # Linux falls back to /proc only when lsof is absent
     scan --offline >/dev/null
     assert_eq "$(row "wt:$TR/w1")" "keep liveness-unknown"
 }
