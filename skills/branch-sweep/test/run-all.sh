@@ -466,6 +466,14 @@ test_integration_branch_with_pr_history_is_ambiguous() {
     assert_eq "$(row rm:rel)" "ambiguous no-pr-evidence"
 }
 
+test_remote_cherry_picked_without_pr_is_ambiguous() {
+    setup; git checkout -q -b staging; commit hot.txt fix "hotfix"; git push -q origin staging; hot="$(git rev-parse HEAD)"
+    git checkout -q main; commit m.txt m "main moves"; git cherry-pick "$hot" >/dev/null; git push -q origin main; git fetch -q origin
+    git branch -D -q staging
+    scan >/dev/null
+    assert_eq "$(row rm:staging)" "ambiguous no-pr-evidence"
+}
+
 TESTS="${*:-$(declare -F | awk '{print $3}' | grep '^test_')}"
 for t in $TESTS; do
     run_test "$t" "$t"

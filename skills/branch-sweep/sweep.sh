@@ -213,14 +213,7 @@ classify_commits() {
         if [ -n "$n" ]; then printf 'ambiguous\tintegration-branch\tPR #%s targeted it\n' "$n"; return; fi
     fi
     uniq="$(unique_count "$tip")"
-    if [ "$uniq" -eq 0 ]; then
-        # On origin an idle branch needs PR evidence for this exact tip: a merged or closed
-        # PR whose head is the tip. Any other PR history proves nothing about this tip.
-        if [ "$REMOTE_ITEM" -eq 1 ] && [ -z "$(printf '%s\n' "$rows" | awk -F'\t' -v t="$tip" '($2=="MERGED"||$2=="CLOSED") && $4==t')" ]; then
-            printf 'ambiguous\tno-pr-evidence\tno unique commits, but no merged or closed PR has this tip as its head\n'; return
-        fi
-        printf 'safe\tno-unique-commits\t\n'; return
-    fi
+    if [ "$uniq" -eq 0 ]; then printf 'safe\tno-unique-commits\t\n'; return; fi
     if [ -n "$rows" ]; then
         while IFS="$(printf '\t')" read -r n state _ oid _; do
             if [ "$state" = MERGED ] && [ "$oid" = "$tip" ]; then
@@ -352,6 +345,13 @@ EOF
             REMOTE_ITEM=1
             res="$(classify_commits "$tip" "$b")"
             REMOTE_ITEM=0; UNIQ_REFS="$DEF_REFS"
+            # On origin a branch name can matter on its own (staging, release-*), so every safe
+            # verdict needs PR evidence for this exact tip: a merged or closed PR whose head is it.
+            case "$res" in safe*)
+                if [ -z "$(prs_for "$b" | awk -F'\t' -v t="$tip" '($2=="MERGED"||$2=="CLOSED") && $4==t')" ]; then
+                    res="$(printf 'ambiguous\tno-pr-evidence\t%s, but no merged or closed PR has this tip as its head' "$(printf '%s' "$res" | cut -f2)")"
+                fi ;;
+            esac
             bucket="${res%%	*}"; res="${res#*	}"; reason="${res%%	*}"; detail="${res#*	}"; note=""
             if [ "$bucket" = safe ]; then note="$(spec_note "$b")"; fi
             emit "rm:$b" remote "$bucket" "$reason" "$tip" "$note" "$detail"

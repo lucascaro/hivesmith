@@ -312,6 +312,7 @@ Plus the full AGENTS.md suite: the shellcheck list, script suites, install smoke
   - A remote branch with no unique commits and no PR row is ambiguous `no-pr-evidence`, because a long-lived branch name can matter on origin. Local branches stay safe.
   - `[branch-sweep] regenerable` is read from the default branch via `git show`. Entries are read one per line, with no word splitting and no globbing.
 - **2026-11-30** — Review iter 3 escalated; operator decision: an idle remote branch is safe only when a merged or closed PR's head equals its tip. Any remote branch that a PR ever targeted as its base is ambiguous `integration-branch`, regardless of content.
+- **2026-11-30** — Review iter 4 escalated; the operator generalized the rule: on origin, every safe verdict needs a merged or closed PR whose head is the exact tip, otherwise the branch is ambiguous `no-pr-evidence`. This closes the class (no-unique-commits, content-in-default) instead of patching one path at a time.
 
 ## Progress
 
@@ -326,5 +327,6 @@ Plus the full AGENTS.md suite: the shellcheck list, script suites, install smoke
 - **2026-11-29 iter 1** — verdict: REQUEST_CHANGES; mergeable: MERGEABLE; findings_hash: 5f21ae7fe7f926fc3c591c685827d58c752bc5e1830d60e366bc728a4b978120; threads_open: 0; action: escalated:risky-fix-needs-human-decision; head_sha: c714527.
 - **2026-11-29 iter 2** — verdict: COMMENT; mergeable: MERGEABLE; findings_hash: 16d1bd292ea3cf344813eed481a7fd5e49c910dc16a886914c080f7078805226; threads_open: 0; action: escalated:risky-fix-needs-human-decision; head_sha: 0966977.
 - **2026-11-29 iter 3** — verdict: REQUEST_CHANGES; mergeable: MERGEABLE; findings_hash: 11ba4508452ae308c1b4292d3346719d1afea6c2a9b768d17db8652383a7f0f5; threads_open: 0; action: escalated:risky-fix-needs-human-decision; head_sha: 138c8bd.
+- **2026-11-30 iter 4** — verdict: REQUEST_CHANGES; mergeable: MERGEABLE; findings_hash: 281986470bec18eedd7baa1b7edee121c38f48a31b10977c673eefde370009e2; threads_open: 0; action: escalated:risky-fix-needs-human-decision; head_sha: 411419d.
 
 ## Gate verdict
