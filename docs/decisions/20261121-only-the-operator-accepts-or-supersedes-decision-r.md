@@ -1,13 +1,14 @@
 ---
 id: only-the-operator-accepts-or-supersedes-decision-r
 title: "Only the operator accepts or supersedes decision records"
-status: proposed
+status: accepted
 date: 2026-11-23
 source: gate
 origin: "#99 gate"
 tags: decisions,approval,autonomy
 supersedes:
 superseded_by:
+accepted: 2026-11-30
 ---
 
 ## Context
