@@ -206,12 +206,18 @@ classify_commits() {
         n="$(printf '%s\n' "$PRS" | awk -F'\t' -v b="$name" '$2=="OPEN" && $8==b {print $1; exit}')"
         if [ -n "$n" ]; then printf 'keep\tbase-of-open-pr\t#%s targets it\n' "$n"; return; fi
     fi
+    if [ "$REMOTE_ITEM" -eq 1 ] && [ -n "$PRS" ]; then
+        # A branch that any PR ever targeted is an integration branch (develop, release-*):
+        # its name matters on origin even when its content is already in the default branch.
+        n="$(printf '%s\n' "$PRS" | awk -F'\t' -v b="$name" '$8==b {print $1; exit}')"
+        if [ -n "$n" ]; then printf 'ambiguous\tintegration-branch\tPR #%s targeted it\n' "$n"; return; fi
+    fi
     uniq="$(unique_count "$tip")"
     if [ "$uniq" -eq 0 ]; then
-        # On origin a branch name can matter on its own (develop, staging, release-*), so an
-        # idle remote branch needs PR evidence that its work was merged or closed.
-        if [ "$REMOTE_ITEM" -eq 1 ] && [ -z "$rows" ]; then
-            printf 'ambiguous\tno-pr-evidence\tno unique commits, but no PR shows this branch was merged or closed\n'; return
+        # On origin an idle branch needs PR evidence for this exact tip: a merged or closed
+        # PR whose head is the tip. Any other PR history proves nothing about this tip.
+        if [ "$REMOTE_ITEM" -eq 1 ] && [ -z "$(printf '%s\n' "$rows" | awk -F'\t' -v t="$tip" '($2=="MERGED"||$2=="CLOSED") && $4==t')" ]; then
+            printf 'ambiguous\tno-pr-evidence\tno unique commits, but no merged or closed PR has this tip as its head\n'; return
         fi
         printf 'safe\tno-unique-commits\t\n'; return
     fi

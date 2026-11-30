@@ -78,7 +78,8 @@ After any other option, continue with this skill.
 - a closed PR whose ref is gone;
 - net-zero (reverted) work;
 - a detached HEAD with unreferenced commits;
-- a remote branch with no unique commits but no PR evidence (`no-pr-evidence`), e.g. `develop` or `release-*` sitting at main;
+- a remote branch with no unique commits and no merged or closed PR whose head is its exact tip (`no-pr-evidence`);
+- a remote branch that any PR ever targeted as its base (`integration-branch`, e.g. `develop`, `release-*`), whatever its content;
 - a stale tracking ref that is the only holder of its commits;
 - a prunable detached entry whose commits are held nowhere else;
 - a pushed branch while offline, when the PR state is unknown.

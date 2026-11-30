@@ -456,6 +456,16 @@ test_idle_remote_branch_without_pr_is_ambiguous() {
     assert_eq "$(row rm:done1)" "safe no-unique-commits"
 }
 
+test_integration_branch_with_pr_history_is_ambiguous() {
+    setup; git push -q origin main:refs/heads/develop; git push -q origin main:refs/heads/rel; git fetch -q origin
+    tip="$(git rev-parse main)"
+    pr 30 MERGED develop "$tip"; pr 31 MERGED feat "$tip" false me false develop
+    pr 32 MERGED rel 1111111111111111111111111111111111111111
+    scan >/dev/null
+    assert_eq "$(row rm:develop)" "ambiguous integration-branch" || return 1
+    assert_eq "$(row rm:rel)" "ambiguous no-pr-evidence"
+}
+
 TESTS="${*:-$(declare -F | awk '{print $3}' | grep '^test_')}"
 for t in $TESTS; do
     run_test "$t" "$t"
