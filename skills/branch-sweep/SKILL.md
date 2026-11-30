@@ -139,7 +139,7 @@ regenerable = [".rendered", ".plans"]
 - **Liveness is cwd-based.** A shell, agent or Hive session whose cwd is inside a worktree is seen. An editor that opened files there from a cwd elsewhere is not.
 - **Hive.** Worktrees removed outside Hive may leave stale idle-session entries in Hive.
 - **Offline.** With no GitHub, remote branches are not classified, PR-based items become ambiguous, and nothing is deleted on origin. The report says so.
-- **PR lookup.** One `gh pr list` call is capped at 1000 PRs. The report warns when the cap is hit; older branches fall back to the squash check.
+- **PR lookup.** One `gh pr list` call is capped at 1000 PRs. The report warns when the cap is hit. Older PRs are not seen: local branches fall back to the squash check, and remote branches stay ambiguous (`no-pr-evidence`). That only ever errs toward asking.
 
 ## Rules
 

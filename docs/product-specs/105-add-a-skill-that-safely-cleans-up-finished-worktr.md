@@ -5,7 +5,7 @@ type: enhancement
 complexity: M
 priority: P2
 pr: 106
-stage: REVIEW
+stage: GATE
 ---
 
 # Add a skill that safely cleans up finished worktrees and branches

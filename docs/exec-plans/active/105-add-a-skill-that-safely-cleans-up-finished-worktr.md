@@ -328,5 +328,6 @@ Plus the full AGENTS.md suite: the shellcheck list, script suites, install smoke
 - **2026-11-29 iter 2** — verdict: COMMENT; mergeable: MERGEABLE; findings_hash: 16d1bd292ea3cf344813eed481a7fd5e49c910dc16a886914c080f7078805226; threads_open: 0; action: escalated:risky-fix-needs-human-decision; head_sha: 0966977.
 - **2026-11-29 iter 3** — verdict: REQUEST_CHANGES; mergeable: MERGEABLE; findings_hash: 11ba4508452ae308c1b4292d3346719d1afea6c2a9b768d17db8652383a7f0f5; threads_open: 0; action: escalated:risky-fix-needs-human-decision; head_sha: 138c8bd.
 - **2026-11-30 iter 4** — verdict: REQUEST_CHANGES; mergeable: MERGEABLE; findings_hash: 281986470bec18eedd7baa1b7edee121c38f48a31b10977c673eefde370009e2; threads_open: 0; action: escalated:risky-fix-needs-human-decision; head_sha: 411419d.
+- **2026-11-30 iter 5** — verdict: APPROVE; mergeable: MERGEABLE; findings_hash: empty; threads_open: 0; action: stop; head_sha: 52a8923. A MINOR doc-wording fix (PR-cap fallback text) was folded into the GATE commit.
 
 ## Gate verdict

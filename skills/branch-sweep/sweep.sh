@@ -79,7 +79,7 @@ if [ "$OFFLINE" -eq 0 ] && git remote get-url origin >/dev/null 2>&1 \
 fi
 PR_TRUNCATED=0
 if [ "$GH_STATE" = online ] && [ -n "$PRS" ] && [ "$(printf '%s\n' "$PRS" | wc -l | tr -d ' ')" -ge "$PR_LIMIT" ]; then
-    # ponytail: one capped PR listing; PRs older than the cap fall back to the squash check.
+    # ponytail: one capped PR listing. Past the cap, local branches fall back to the squash check and remote ones stay ambiguous (no-pr-evidence); missed PRs only ever fail safe.
     PR_TRUNCATED=1
 fi
 
@@ -398,7 +398,7 @@ report() {
     printf 'branch-sweep: default branch %s' "$DEFAULT"
     if [ "$GH_STATE" = offline ]; then printf ' — offline: GitHub unavailable; PR checks skipped, remote branches not classified, no remote deletes'; fi
     printf '\n'
-    if [ "$PR_TRUNCATED" -eq 1 ]; then printf 'warning: PR list hit the %s limit; older PRs fall back to the squash check\n' "$PR_LIMIT"; fi
+    if [ "$PR_TRUNCATED" -eq 1 ]; then printf 'warning: PR list hit the %s limit; older PRs are not seen: local branches fall back to the squash check, remote ones stay ambiguous\n' "$PR_LIMIT"; fi
     printf '\nSafe (%s) — removed on one confirmation:\n' "$(awk -F'\t' '$3=="safe"' "$f" | wc -l | tr -d ' ')"
     awk -F'\t' '$3=="safe"{c[$4]++; if($6!="-")d[$4]++} END{for(r in c){printf "  %s: %d", r, c[r]; if(d[r])printf " (%d spec-done)", d[r]; printf "\n"}}' "$f" | sort
     printf '\nAmbiguous (%s) — each needs its own OK:\n' "$(awk -F'\t' '$3=="ambiguous"' "$f" | wc -l | tr -d ' ')"
