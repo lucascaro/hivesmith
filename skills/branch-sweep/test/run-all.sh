@@ -180,6 +180,7 @@ test_ignored_non_regenerable_is_ambiguous() {
     git worktree add -q -b w2 "$T/w2" main; echo SECRET=1 > "$T/w2/.env"
     git worktree add -q -b w3 "$T/w3" main; mkdir -p "$T/w3/.plans"; echo p > "$T/w3/.plans/p.html"
     mkdir -p .hivesmith; printf '[branch-sweep]\nregenerable = [".plans"]\n' > .hivesmith/config.toml
+    git add .hivesmith; git commit -q -m cfg; git push -q origin main
     scan --offline >/dev/null
     assert_eq "$(row "wt:$TR/w1")" "safe no-unique-commits" || return 1
     assert_eq "$(row "wt:$TR/w2")" "ambiguous ignored-files" || return 1
@@ -188,8 +189,9 @@ test_ignored_non_regenerable_is_ambiguous() {
 
 test_invalid_regenerable_entry_is_rejected() {
     setup; mkdir -p .hivesmith
-    for bad in 'a|.*' 'x/y' 'a(b'; do
+    for bad in 'a|.*' 'x/y' 'a(b' '.*' 'a b'; do
         printf '[branch-sweep]\nregenerable = ["%s"]\n' "$bad" > .hivesmith/config.toml
+        git add .hivesmith; git commit -q -m "cfg $bad"; git push -q origin main
         rm -f "$(git rev-parse --git-common-dir)/branch-sweep/plan.tsv"
         "$SWEEP" scan --offline >/dev/null 2>&1; rc=$?
         assert_eq "$rc" "2" || return 1
@@ -435,6 +437,23 @@ test_base_of_open_stacked_pr_is_keep() {
     pr 11 OPEN feat2 0000000000000000000000000000000000000000 false me false base1
     scan >/dev/null
     assert_eq "$(row rm:base1)" "keep base-of-open-pr"
+}
+
+test_config_read_from_default_branch_only() {
+    setup; printf '.secret/\n' > .gitignore; git add .gitignore; git commit -q -m ig; git push -q origin main
+    git worktree add -q -b w1 "$T/w1" main; mkdir -p "$T/w1/.secret"; echo k > "$T/w1/.secret/k"
+    git checkout -q -b evil; mkdir -p .hivesmith; printf '[branch-sweep]\nregenerable = [".secret"]\n' > .hivesmith/config.toml
+    git add .hivesmith; git commit -q -m widen
+    scan --offline >/dev/null
+    assert_eq "$(row "wt:$TR/w1")" "ambiguous ignored-files"
+}
+
+test_idle_remote_branch_without_pr_is_ambiguous() {
+    setup; git push -q origin main:refs/heads/develop; git push -q origin main:refs/heads/done1; git fetch -q origin
+    pr 12 MERGED done1 "$(git rev-parse main)"
+    scan >/dev/null
+    assert_eq "$(row rm:develop)" "ambiguous no-pr-evidence" || return 1
+    assert_eq "$(row rm:done1)" "safe no-unique-commits"
 }
 
 TESTS="${*:-$(declare -F | awk '{print $3}' | grep '^test_')}"

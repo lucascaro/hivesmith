@@ -308,6 +308,9 @@ Plus the full AGENTS.md suite: the shellcheck list, script suites, install smoke
 - **2026-11-29** — Implement: `gh pr list --jq` produces TSV, so there is no jq dependency.
 - **2026-11-29** — Review iter 1 escalated: the blanket `git worktree prune` deleted report-only prunable entries, the last ref to detached commits. Operator chose to classify prunable entries like worktrees: each is removed alone with `git worktree remove` (which works on a missing directory), and a detached entry with unreferenced commits is ambiguous with a repair hint. `gc --auto` now runs with `gc.worktreePruneExpire=never`.
 - **2026-11-29** — Review iter 1 minors, both fixed at the operator's request. Remote items count "no unique commits" against `origin/<default>` only. A branch targeted by an open PR (`baseRefName`) is keep `base-of-open-pr`.
+- **2026-11-29** — Review iter 2 escalated, with 3 risky items; operator decisions:
+  - A remote branch with no unique commits and no PR row is ambiguous `no-pr-evidence`, because a long-lived branch name can matter on origin. Local branches stay safe.
+  - `[branch-sweep] regenerable` is read from the default branch via `git show`. Entries are read one per line, with no word splitting and no globbing.
 
 ## Progress
 
@@ -320,5 +323,6 @@ Plus the full AGENTS.md suite: the shellcheck list, script suites, install smoke
 ## PR convergence ledger
 
 - **2026-11-29 iter 1** — verdict: REQUEST_CHANGES; mergeable: MERGEABLE; findings_hash: 5f21ae7fe7f926fc3c591c685827d58c752bc5e1830d60e366bc728a4b978120; threads_open: 0; action: escalated:risky-fix-needs-human-decision; head_sha: c714527.
+- **2026-11-29 iter 2** — verdict: COMMENT; mergeable: MERGEABLE; findings_hash: 16d1bd292ea3cf344813eed481a7fd5e49c910dc16a886914c080f7078805226; threads_open: 0; action: escalated:risky-fix-needs-human-decision; head_sha: 0966977.
 
 ## Gate verdict

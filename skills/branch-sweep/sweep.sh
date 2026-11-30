@@ -46,22 +46,6 @@ CUR_WT="$(cd "$(git rev-parse --show-toplevel)" && pwd -P)"
 TOP="$(git rev-parse --show-toplevel)"
 cd "$TOP"
 
-# Per-repo additions: .hivesmith/config.toml
-#   [branch-sweep]
-#   regenerable = [".rendered", ".plans"]
-# Each entry is one path-component name. Anything outside [A-Za-z0-9._-] is rejected.
-CONFIG="$TOP/.hivesmith/config.toml"
-if [ -f "$CONFIG" ]; then
-    extra="$(awk '
-        /^[[:space:]]*\[/ { sec = ($0 ~ /^[[:space:]]*\[branch-sweep\][[:space:]]*$/) ; next }
-        sec && /^[[:space:]]*regenerable[[:space:]]*=/ { sub(/^[^=]*=/, ""); print }
-    ' "$CONFIG" | grep -oE '"[^"]*"' | tr -d '"' || true)"
-    for name in $extra; do
-        case "$name" in *[!A-Za-z0-9._-]*|'') die "invalid [branch-sweep] regenerable entry in $CONFIG: $name" ;; esac
-        REGEN_RE="${REGEN_RE%%)(/|\$)}|$(printf '%s' "$name" | sed 's/\./\\./g'))(/|\$)"
-    done
-fi
-
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
 mkdir -p "$SCRATCH/objects"
@@ -107,6 +91,27 @@ done
 # shellcheck disable=SC2086
 DEF_UP="$(set -- $DEF_REFS; printf '%s' "$1")"
 
+# Per-repo additions: .hivesmith/config.toml on the DEFAULT branch, never the checked-out
+# one, so an untrusted branch cannot widen what gets deleted without asking.
+#   [branch-sweep]
+#   regenerable = [".rendered", ".plans"]
+# Each entry is one path-component name. Anything outside [A-Za-z0-9._-] is rejected.
+CONFIG="$DEF_UP:.hivesmith/config.toml"
+if cfg="$(git show "$CONFIG" 2>/dev/null)"; then
+    extra="$(printf '%s\n' "$cfg" | awk '
+        /^[[:space:]]*\[/ { sec = ($0 ~ /^[[:space:]]*\[branch-sweep\][[:space:]]*$/) ; next }
+        sec && /^[[:space:]]*regenerable[[:space:]]*=/ { sub(/^[^=]*=/, ""); print }
+    ' | grep -oE '"[^"]*"' | tr -d '"' || true)"
+    # One entry per line, read verbatim: no word splitting, no glob expansion.
+    while IFS= read -r name; do
+        [ -n "$extra" ] || break
+        case "$name" in *[!A-Za-z0-9._-]*|'') die "invalid [branch-sweep] regenerable entry in $CONFIG: $name" ;; esac
+        REGEN_RE="${REGEN_RE%%)(/|\$)}|$(printf '%s' "$name" | sed 's/\./\\./g'))(/|\$)"
+    done <<EOF
+$extra
+EOF
+fi
+
 # ---------- spec-done notes (read from the default branch) ----------
 DONE_BRANCHES="$(git grep -h '^- \*\*Branch:\*\*' "$DEF_UP" -- 'docs/exec-plans/completed/*.md' 2>/dev/null \
     | sed -e 's/^[^:]*:\*\* *//' -e 's/`//g' -e 's/ .*//' || true)"
@@ -140,6 +145,7 @@ is_live() { # $1 = canonical worktree path
 # ---------- helpers ----------
 clean() { printf '%s' "$*" | tr '\t\n' '  ' | sed 's/  *$//'; }
 
+REMOTE_ITEM=0            # 1 while classifying an origin branch
 UNIQ_REFS="$DEF_REFS"   # what counts as "in the default branch"; origin's only, for remote items
 unique_count() { # tip -> commits not reachable from the default branch
     # shellcheck disable=SC2086
@@ -201,7 +207,14 @@ classify_commits() {
         if [ -n "$n" ]; then printf 'keep\tbase-of-open-pr\t#%s targets it\n' "$n"; return; fi
     fi
     uniq="$(unique_count "$tip")"
-    if [ "$uniq" -eq 0 ]; then printf 'safe\tno-unique-commits\t\n'; return; fi
+    if [ "$uniq" -eq 0 ]; then
+        # On origin a branch name can matter on its own (develop, staging, release-*), so an
+        # idle remote branch needs PR evidence that its work was merged or closed.
+        if [ "$REMOTE_ITEM" -eq 1 ] && [ -z "$rows" ]; then
+            printf 'ambiguous\tno-pr-evidence\tno unique commits, but no PR shows this branch was merged or closed\n'; return
+        fi
+        printf 'safe\tno-unique-commits\t\n'; return
+    fi
     if [ -n "$rows" ]; then
         while IFS="$(printf '\t')" read -r n state _ oid _; do
             if [ "$state" = MERGED ] && [ "$oid" = "$tip" ]; then
@@ -330,8 +343,9 @@ EOF
             if ! git cat-file -e "$tip^{commit}" 2>/dev/null; then emit "rm:$b" remote keep unfetched "$tip" "" "origin sha not available locally"; continue; fi
             # Deleting on origin: only origin's default branch proves the commits survive there.
             if git rev-parse -q --verify "refs/remotes/origin/$DEFAULT" >/dev/null; then UNIQ_REFS="refs/remotes/origin/$DEFAULT"; fi
+            REMOTE_ITEM=1
             res="$(classify_commits "$tip" "$b")"
-            UNIQ_REFS="$DEF_REFS"
+            REMOTE_ITEM=0; UNIQ_REFS="$DEF_REFS"
             bucket="${res%%	*}"; res="${res#*	}"; reason="${res%%	*}"; detail="${res#*	}"; note=""
             if [ "$bucket" = safe ]; then note="$(spec_note "$b")"; fi
             emit "rm:$b" remote "$bucket" "$reason" "$tip" "$note" "$detail"

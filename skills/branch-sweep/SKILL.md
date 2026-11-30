@@ -78,6 +78,7 @@ After any other option, continue with this skill.
 - a closed PR whose ref is gone;
 - net-zero (reverted) work;
 - a detached HEAD with unreferenced commits;
+- a remote branch with no unique commits but no PR evidence (`no-pr-evidence`), e.g. `develop` or `release-*` sitting at main;
 - a stale tracking ref that is the only holder of its commits;
 - a prunable detached entry whose commits are held nowhere else;
 - a pushed branch while offline, when the PR state is unknown.
@@ -93,7 +94,7 @@ After any other option, continue with this skill.
 
 A worktree and the branch checked out in it are one item. A **prunable** worktree entry, whose directory is missing or moved, is classified by its commits like any other worktree. Removing it deletes only that entry, never a blanket `git worktree prune`. A detached entry whose commits are held nowhere else is ambiguous, and the report shows the `git worktree repair` recovery path.
 
-**Regenerable ignored directories** are deleted with a worktree without asking: `node_modules`, `dist`, `build`, `.next`, `target`, `.venv`, `__pycache__`, `coverage` and `graphify-out`, matched at any depth. A repo adds its own in `.hivesmith/config.toml`:
+**Regenerable ignored directories** are deleted with a worktree without asking: `node_modules`, `dist`, `build`, `.next`, `target`, `.venv`, `__pycache__`, `coverage` and `graphify-out`, matched at any depth. A repo adds its own in `.hivesmith/config.toml`. The file is read from the **default branch** only, so a checked-out branch cannot widen the list:
 
 ```toml
 [branch-sweep]
