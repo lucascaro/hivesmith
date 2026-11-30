@@ -340,3 +340,10 @@ Plus the full AGENTS.md suite: the shellcheck list, script suites, install smoke
     - doc accuracy — FAIL — the spec's Desired behavior lacks the exact-tip PR rule on origin, `integration-branch` and per-item prunable handling, and still says "bot or fork"; the changeset body predates the tightened policy; the `unfetched` keep reason is not documented in SKILL.md.
     - decision records — PASS — `hs-decision check`: 0 rules ok; no accepted records.
   - 2026-11-30 proposed records: none — verdict set no direction
+- **2026-11-30** — verdict: PASS; phase: —; checks: 4 passed / 0 failed / 0 followups; followups: none; one-line: re-run after the doc fixes; every success criterion and non-goal holds and the docs match the shipped behavior.
+  - 2026-11-30 dimensions:
+    - acceptance — PASS — carried over from the earlier run; the changes since (1528c26, 3654d0e) are docs only. 39/39 tests pass.
+    - non-goals — PASS — carried over; docs-only delta.
+    - doc accuracy — PASS — spec, changeset and SKILL.md match sweep.sh both ways; `sync-preamble --check` and portability (120) pass.
+    - decision records — PASS — `hs-decision check`: 0 rules ok; no accepted records.
+  - 2026-11-30 proposed records: 20261130-deleting-a-branch-on-origin-requires-a-pr-whose-h
