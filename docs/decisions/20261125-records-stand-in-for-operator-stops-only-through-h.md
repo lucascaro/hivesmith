@@ -1,13 +1,14 @@
 ---
 id: records-stand-in-for-operator-stops-only-through-h
 title: "Records stand in for operator stops only through hs-decision authorize"
-status: proposed
+status: accepted
 date: 2026-11-25
 source: plan
 origin: "#99 plan"
 tags: autonomy,approval,decisions
 supersedes:
 superseded_by:
+accepted: 2026-11-30
 ---
 
 ## Context

@@ -1,13 +1,14 @@
 ---
 id: skills-never-drop-git-stash-entries
 title: "Skills never drop git stash entries"
-status: proposed
+status: accepted
 date: 2026-11-29
 source: operator
 origin: "brainstorm: Add a skill that safely cleans up finished worktrees and branches"
 tags: git,stash,safety
 supersedes:
 superseded_by:
+accepted: 2026-11-30
 ---
 
 ## Context
