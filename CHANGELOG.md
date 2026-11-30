@@ -102,6 +102,23 @@ All notable changes to hivesmith are documented here. Format based on [Keep a Ch
   - **Reporting:** every auto-merge posts a PR comment naming the record, and every stand-in emits a new `auto_approved` metric.
   - **Merge gate:** gains a fourth dimension, **decision records**, which checks every PR against the accepted records (`hs-decision check`, plus a read of the diff against relevant records).
   - **Breaking change to the stops:** this reverses the "exactly two operator stops" contract from the autonomous-by-default `/feature-loop`. Nothing changes until you accept a record with `authorizes:`.
+- **`/branch-sweep` — clean up finished worktrees and branches, even after squash merges.**
+  - **What it covers.** Every worktree, local branch, remote branch, stale tracking ref and stash entry in the current repo is sorted into safe, ambiguous or keep. The evidence holds up after a squash merge:
+    - a merged PR whose head is the exact tip;
+    - for local branches, a net change already patch-equivalent in the default branch;
+    - a closed PR whose commits GitHub still holds.
+  - **Confirmation.**
+    - One confirmation removes the safe set.
+    - Anything that would lose work needs its own approval: uncommitted changes, non-regenerable ignored files, commits held nowhere else, or a prunable detached worktree entry.
+  - **Origin has a stricter bar.**
+    - A remote branch is only safe with a merged or closed PR whose head is its exact tip.
+    - Any branch a PR ever targeted as base (e.g. `develop`, `release-*`) needs explicit approval.
+  - **Never offered:** worktrees with a live process, locked worktrees, open-PR branches and bot branches.
+  - **Safety.**
+    - Every delete is a compare-and-swap against the scanned sha, and there is no blanket `git worktree prune`.
+    - Stash entries are only reported.
+    - Without GitHub it falls back to offline checks and deletes nothing on origin.
+  - **Configuration.** A repo can add regenerable ignored dirs under `[branch-sweep] regenerable` in `.hivesmith/config.toml`. The file is read from the default branch.
 
 ### Changed
 - **Plan-producing skills now use a runtime-neutral "draft + approve" rubric.** `feature-plan` (step 6–7) and `feature-loop` Phase 4 (Gate 4) no longer write the Approach section directly to the exec plan and then prompt for approval via `AskUserQuestion`. Instead, both first **draft the plan for review** — no file writes, no `gh` mutations, no Stage changes — then gate on explicit approval, then persist on approval. The draft + approval mechanism is described in two branches in the skill markdown: (1) if the runtime exposes a native plan mode (e.g. Claude Code's `EnterPlanMode` / `ExitPlanMode`), use it; (2) otherwise (e.g. Codex CLI), draft inline under a `### Draft plan for review` heading and gate on a yes/no/revise prompt. Same rubric retrofitted into `feature-loop` Phase 1P (P2) so all three plan-producing surfaces read consistently. Full-auto carve-out in Phase 4 is preserved (reviewer subagent against the drafted plan; same templates and confidence thresholds as before).
