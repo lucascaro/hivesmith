@@ -24,14 +24,23 @@ An operator who runs many features in parallel (Hive sessions, Claude Code workt
   - a merged PR whose head matches the branch tip;
   - a branch whose net change is already in the default branch;
   - a PR closed without merging whose commits GitHub still holds (the PR number is reported as the way back).
+- **On origin the bar is higher**, because a branch name can matter on its own (`develop`, `staging`, `release-*`). A remote branch is safe only when a merged or closed same-repo PR has its exact tip as head. Any other would-be-safe remote branch is ambiguous (`no-pr-evidence`). A branch that any PR ever targeted as its base is ambiguous (`integration-branch`), whatever its content.
 - A spec at `DONE` or a plan in `completed/` only backs up one of the signals above. It is never enough on its own.
-- **Ambiguous** means it looks done, but removing it would lose something: unpushed commits, uncommitted changes, or a closed PR GitHub no longer holds. Each ambiguous item lists what would be lost.
-- **Keep** covers the default branch, the current worktree, any worktree with a live session or process in it, branches with an open PR, and bot or fork branches.
+- **Ambiguous** means it looks done, but removing it would lose something. That covers:
+  - unpushed commits or uncommitted changes;
+  - ignored files outside the regenerable list (extendable per repo, read from the default branch);
+  - a closed PR GitHub no longer holds;
+  - reverted (net-zero) work;
+  - a detached or prunable worktree entry whose commits nothing else holds;
+  - the origin cases above.
+
+  Each ambiguous item lists what would be lost.
+- **Keep** covers the default branch, the current worktree, any worktree with a live session or process in it, branches with an open PR, the base branch of an open PR, bot branches, remote branches whose sha isn't available locally, and unmerged work. Fork PRs never count as evidence.
 - The report is short. Safe items appear as counts grouped by reason, with detail on request. Ambiguous and keep-for-a-reason items appear one by one.
 - One confirmation removes the whole safe set. Each ambiguous item needs its own explicit OK. Keep items are never offered.
-- Removing a worktree also removes its local branch when that branch is safe. Remote branches are deleted on GitHub. Confirmed stale remote-tracking refs and leftover worktree entries are removed one by one, and repo garbage collection runs after the deletions.
+- Removing a worktree also removes its local branch when that branch is safe. Remote branches are deleted on GitHub. Stale remote-tracking refs and prunable worktree entries are classified like any other item and removed one by one, only when confirmed. There is never a blanket prune. Repo garbage collection runs after the deletions, with its own worktree pruning disabled.
 - Stash entries are listed with their age and source branch, and are never dropped.
-- Without GitHub (offline or no `gh` auth), the skill still runs on the offline signals. Items that depend on a PR become ambiguous, no remote branch is deleted, and the report says GitHub was unavailable.
+- Without GitHub (offline or no `gh` auth), the skill still runs on the offline signals. Pushed branches whose PR state is unknown become ambiguous, remote branches are not classified, nothing is deleted on origin, and the report says GitHub was unavailable.
 
 ## Success criteria
 

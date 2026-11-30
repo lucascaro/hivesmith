@@ -319,6 +319,7 @@ Plus the full AGENTS.md suite: the shellcheck list, script suites, install smoke
 - **2026-11-29** — Research complete.
 - **2026-11-29** — Plan approved by the operator (plan-html, round 1).
 - **2026-11-29** — Implemented: `skills/branch-sweep/{SKILL.md,sweep.sh,test/run-all.sh}` with 30 tests passing, plus registrations and a changeset. Mutation checks confirmed that breaking the squash check or the liveness check fails its test. A real offline scan of this repo left refs, worktrees and stash unchanged.
+- **2026-11-30** — Gate FAIL: doc accuracy (spec Desired behavior, changeset body, undocumented `unfetched` reason).
 
 ## Open questions
 
@@ -331,3 +332,11 @@ Plus the full AGENTS.md suite: the shellcheck list, script suites, install smoke
 - **2026-11-30 iter 5** — verdict: APPROVE; mergeable: MERGEABLE; findings_hash: empty; threads_open: 0; action: stop; head_sha: 52a8923. A MINOR doc-wording fix (PR-cap fallback text) was folded into the GATE commit.
 
 ## Gate verdict
+
+- **2026-11-30** — verdict: FAIL; phase: —; checks: 3 passed / 1 failed / 0 followups; followups: none; one-line: the code meets every success criterion, but the docs are stale against the remote-branch policy that review tightened.
+  - 2026-11-30 dimensions:
+    - acceptance — PASS — all 8 criteria have passing named tests (39/39); a real offline scan changed nothing and collapsed 66 safe items into 2 lines.
+    - non-goals — PASS — no source-cleanup edits, no non-git deletes, one repo per run, no unattended path, stash list only, bots and open PRs kept, age unused.
+    - doc accuracy — FAIL — the spec's Desired behavior lacks the exact-tip PR rule on origin, `integration-branch` and per-item prunable handling, and still says "bot or fork"; the changeset body predates the tightened policy; the `unfetched` keep reason is not documented in SKILL.md.
+    - decision records — PASS — `hs-decision check`: 0 rules ok; no accepted records.
+  - 2026-11-30 proposed records: none — verdict set no direction

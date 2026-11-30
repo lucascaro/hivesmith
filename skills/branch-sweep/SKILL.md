@@ -91,6 +91,7 @@ After any other option, continue with this skill.
 - a locked worktree;
 - an open PR, or the base branch of an open (stacked) PR;
 - a bot branch;
+- `unfetched`: a remote branch whose sha isn't available locally;
 - `unmerged` work with no done signal.
 
 A worktree and the branch checked out in it are one item. A **prunable** worktree entry, whose directory is missing or moved, is classified by its commits like any other worktree. Removing it deletes only that entry, never a blanket `git worktree prune`. A detached entry whose commits are held nowhere else is ambiguous, and the report shows the `git worktree repair` recovery path.
