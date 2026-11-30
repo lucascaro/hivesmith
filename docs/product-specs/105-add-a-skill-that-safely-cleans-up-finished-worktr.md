@@ -4,7 +4,8 @@ title: Add a skill that safely cleans up finished worktrees and branches
 type: enhancement
 complexity: M
 priority: P2
-stage: IMPLEMENT
+pr: 106
+stage: REVIEW
 ---
 
 # Add a skill that safely cleans up finished worktrees and branches

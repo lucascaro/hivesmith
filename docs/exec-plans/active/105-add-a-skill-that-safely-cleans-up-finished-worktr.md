@@ -3,8 +3,8 @@
 - **Spec:** [docs/product-specs/105-add-a-skill-that-safely-cleans-up-finished-worktr.md](../../product-specs/105-add-a-skill-that-safely-cleans-up-finished-worktr.md)
 - **Issue:** #105
 - **Status:** active
-- **PR:** —
-- **Branch:** —
+- **PR:** #106
+- **Branch:** `feature/105-branch-sweep`
 - **Phase:** —
 
 <!--

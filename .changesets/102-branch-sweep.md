@@ -1,5 +1,6 @@
 ---
 issue: 105
+pr: 106
 type: added
 bump: minor
 ---
