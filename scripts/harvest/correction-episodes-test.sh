@@ -13,8 +13,8 @@ TOOL="$HERE/correction_episodes.py"
 PASS=0; FAIL=0
 ok(){ PASS=$((PASS+1)); printf '  ok    %s\n' "$1"; }
 bad(){ FAIL=$((FAIL+1)); printf '  FAIL  %s\n     -> %s\n' "$1" "$2"; }
-check(){ if printf '%s' "$3" | grep -qF -- "$2"; then ok "$1"; else bad "$1" "wanted '$2' in: $(printf '%s' "$3" | tr '\n' '|' | tail -c 260)"; fi; }
-nocheck(){ if printf '%s' "$3" | grep -qF -- "$2"; then bad "$1" "did not want '$2'"; else ok "$1"; fi; }
+check(){ if grep -qF -- "$2" <<<"$3"; then ok "$1"; else bad "$1" "wanted '$2' in: $(printf '%s' "$3" | tr '\n' '|' | tail -c 260)"; fi; }
+nocheck(){ if grep -qF -- "$2" <<<"$3"; then bad "$1" "did not want '$2'"; else ok "$1"; fi; }
 
 R="$(mktemp -d)"; trap 'rm -rf "$R"' EXIT
 cd "$R" || exit 1

@@ -292,7 +292,7 @@ check_github() {
   while : ; do
     out="$(gh api "users/$name/events" 2>&1)"; rc=$?
     if [ "$rc" -eq 0 ]; then printf 'taken'; return; fi
-    printf '%s' "$out" | grep -q 'HTTP 404' && { printf 'free'; return; }
+    grep -q 'HTTP 404' <<<"$out" && { printf 'free'; return; }
     attempt=$((attempt + 1))
     [ "$attempt" -gt "$RETRIES" ] && { printf 'error'; return; }
     backoff_sleep "$attempt" 0.4 0.5
@@ -338,10 +338,10 @@ check_domain_whois() {
   while : ; do
     out="$(whois "$name.$tld" 2>/dev/null || true)"
     if [ -n "$out" ]; then
-      if printf '%s' "$out" | grep -qiE '(no match|not found|no entries found|no data found|available for registration|^Domain not found|status: *free)'; then
+      if grep -qiE '(no match|not found|no entries found|no data found|available for registration|^Domain not found|status: *free)' <<<"$out"; then
         printf 'free'; return
       fi
-      if printf '%s' "$out" | grep -qiE '(creation date|registry domain id|registrar:|registrant[:[:space:]]|^domain name:|^registered on:)'; then
+      if grep -qiE '(creation date|registry domain id|registrar:|registrant[:[:space:]]|^domain name:|^registered on:)' <<<"$out"; then
         printf 'taken'; return
       fi
     fi

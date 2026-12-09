@@ -22,8 +22,8 @@ REPO_ROOT="$(cd "$HERE/../.." && pwd)"
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL+1)); printf '  FAIL  %s\n     -> %s\n' "$1" "$2"; }
-check(){ if printf '%s' "$3" | grep -qF -- "$2"; then ok "$1"; else bad "$1" "wanted '$2' in: $(printf '%s' "$3" | tr '\n' '|' | tail -c 300)"; fi; }
-nocheck(){ if printf '%s' "$3" | grep -qF -- "$2"; then bad "$1" "did not want '$2'"; else ok "$1"; fi; }
+check(){ if grep -qF -- "$2" <<<"$3"; then ok "$1"; else bad "$1" "wanted '$2' in: $(printf '%s' "$3" | tr '\n' '|' | tail -c 300)"; fi; }
+nocheck(){ if grep -qF -- "$2" <<<"$3"; then bad "$1" "did not want '$2'"; else ok "$1"; fi; }
 rc_is(){ if [ "$2" = "$3" ]; then ok "$1"; else bad "$1" "exit $3, wanted $2"; fi; }
 
 SANDBOX="$(mktemp -d)"; trap 'rm -rf "$SANDBOX"' EXIT
@@ -36,7 +36,7 @@ echo "propose"
 fresh
 out="$(printf '## Context\nc\n## Decision\nd\n' | D propose --title "First rule" --source plan --origin "#1 plan" --tags a,b)"
 rc_is propose_creates_missing_dir 0 $?
-if printf '%s' "$out" | grep -qE 'docs/decisions/[0-9]{8}-first-rule\.md$'; then ok propose_names_file_by_date_and_slug; else bad propose_names_file_by_date_and_slug "$out"; fi
+if grep -qE 'docs/decisions/[0-9]{8}-first-rule\.md$' <<<"$out"; then ok propose_names_file_by_date_and_slug; else bad propose_names_file_by_date_and_slug "$out"; fi
 check propose_id_is_slug "id: first-rule" "$(cat "$(R first-rule)")"
 printf 'body\n' | D propose --title "Second rule" --source gate >/dev/null
 rc_is distinct_slugs_both_succeed 0 $?

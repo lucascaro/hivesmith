@@ -14,8 +14,8 @@ TOOL="$HERE/harvest_plans.py"
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL+1)); printf '  FAIL  %s\n     -> %s\n' "$1" "$2"; }
-check(){ if printf '%s' "$3" | grep -qF -- "$2"; then ok "$1"; else bad "$1" "wanted '$2' in: $(printf '%s' "$3" | tr '\n' '|' | tail -c 240)"; fi; }
-nocheck(){ if printf '%s' "$3" | grep -qF -- "$2"; then bad "$1" "did not want '$2'"; else ok "$1"; fi; }
+check(){ if grep -qF -- "$2" <<<"$3"; then ok "$1"; else bad "$1" "wanted '$2' in: $(printf '%s' "$3" | tr '\n' '|' | tail -c 240)"; fi; }
+nocheck(){ if grep -qF -- "$2" <<<"$3"; then bad "$1" "did not want '$2'"; else ok "$1"; fi; }
 
 REPO="$(mktemp -d)"; trap 'rm -rf "$REPO"' EXIT
 cd "$REPO" || exit 1
@@ -109,7 +109,7 @@ check "fails cleanly outside a git repo" "reason=not-a-git-repo" \
 check "fails cleanly with no plans dir" "reason=no-plans-dir" \
       "$(python3 "$TOOL" "$REPO" --plans-dir docs/nope 2>&1)"
 check "leaves the measured repo untouched" "clean" \
-      "$(cd "$REPO" && git status --porcelain | grep -qv '^?? o\.' && echo DIRTY || echo clean)"
+      "$(cd "$REPO" && grep -qv '^?? o\.' < <(git status --porcelain) && echo DIRTY || echo clean)"
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "RESULT: PASS checks=$PASS"; exit 0; fi

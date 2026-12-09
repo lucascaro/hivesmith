@@ -168,7 +168,7 @@ content_in_default() { # tip -> 0 when the branch's net change is patch-equivale
         GIT_COMMITTER_NAME=branch-sweep GIT_COMMITTER_EMAIL=branch-sweep@localhost \
         git commit-tree "$tree" -p "$mb" -m branch-sweep-squash 2>/dev/null)" || return 1
     GIT_OBJECT_DIRECTORY="$SCRATCH/objects" GIT_ALTERNATE_OBJECT_DIRECTORIES="$OBJECTS" \
-        git cherry "$DEF_UP" "$c" 2>/dev/null | grep -q '^-'
+        grep -q '^-' < <(git cherry "$DEF_UP" "$c" 2>/dev/null)
 }
 
 pull_ref() { # PR number -> sha of refs/pull/N/head on GitHub, empty when gone
@@ -182,7 +182,7 @@ prs_for() { # branch name -> same-repo PR rows for that head
 
 spec_note() { # name, tip -> "spec-done" or ""
     local n
-    if [ -n "$DONE_BRANCHES" ] && printf '%s\n' "$DONE_BRANCHES" | grep -qxF "$1"; then echo spec-done; return; fi
+    if [ -n "$DONE_BRANCHES" ] && grep -qxF "$1" <<<"$DONE_BRANCHES"; then echo spec-done; return; fi
     for n in $(prs_for "$1" | awk -F'\t' '$2=="MERGED"{print $1}'); do
         case "$DONE_PRS" in *" $n "*) echo spec-done; return ;; esac
     done
@@ -320,7 +320,7 @@ EOF
     local b tip res bucket reason detail note
     while IFS=' ' read -r b tip; do
         [ -n "$b" ] || continue
-        printf '%s' "$checked_out" | grep -qxF "$b" && continue
+        grep -qxF "$b" <<<"$checked_out" && continue
         if [ "$b" = "$DEFAULT" ]; then emit "br:$b" branch keep default-branch "$tip" "" ""; continue; fi
         res="$(classify_commits "$tip" "$b")"
         bucket="${res%%	*}"; res="${res#*	}"; reason="${res%%	*}"; detail="${res#*	}"; note=""
@@ -432,7 +432,7 @@ case "$CMD" in
             [ -n "$id" ] || continue
             want=0
             [ "$bucket" = safe ] && want=1
-            [ "$bucket" = ambiguous ] && printf '%s' "$APPROVE" | grep -qxF "$id" && want=1
+            [ "$bucket" = ambiguous ] && grep -qxF "$id" <<<"$APPROVE" && want=1
             [ "$want" -eq 1 ] || continue
             if ! grep -qxF "$id	$kind	$bucket	$reason	$tip	$note	$detail" "$SCRATCH/old.tsv"; then
                 skipped="$skipped  $id (changed since scan)
@@ -449,7 +449,7 @@ case "$CMD" in
                     fi
                     removed=$((removed + 1))
                     if [ -n "$br" ]; then
-                        if git worktree list --porcelain | grep -qxF "branch refs/heads/$br"; then
+                        if grep -qxF "branch refs/heads/$br" < <(git worktree list --porcelain); then
                             failed="$failed  br:$br: still checked out elsewhere
 "
                         elif err="$(git update-ref -d "refs/heads/$br" "$tip" 2>&1)"; then
@@ -461,7 +461,7 @@ case "$CMD" in
                     fi ;;
                 branch)
                     br="${id#br:}"
-                    if git worktree list --porcelain | grep -qxF "branch refs/heads/$br"; then
+                    if grep -qxF "branch refs/heads/$br" < <(git worktree list --porcelain); then
                         failed="$failed  $id: checked out in a worktree
 "
                     elif err="$(git update-ref -d "refs/heads/$br" "$tip" 2>&1)"; then

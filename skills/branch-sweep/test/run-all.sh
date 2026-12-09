@@ -33,12 +33,12 @@ assert_eq() {
     return 1
 }
 assert_contains() {
-    if printf '%s' "$1" | grep -qF -- "$2"; then return 0; fi
+    if grep -qF -- "$2" <<<"$1"; then return 0; fi
     printf '  ASSERT FAIL: output did not contain [%s]\n%s\n' "$2" "$1" >&2
     return 1
 }
 assert_lacks() {
-    if ! printf '%s' "$1" | grep -qF -- "$2"; then return 0; fi
+    if ! grep -qF -- "$2" <<<"$1"; then return 0; fi
     printf '  ASSERT FAIL: output unexpectedly contained [%s]\n' "$2" >&2
     return 1
 }
@@ -120,7 +120,7 @@ test_squash_merged_pr_matching_tip_is_safe() {
     pr 1 MERGED feat "$tip"
     scan >/dev/null
     assert_eq "$(row br:feat)" "safe merged-pr" || return 1
-    if git branch --merged main | grep -q feat; then echo "  feat unexpectedly in --merged" >&2; return 1; fi
+    if grep -q feat < <(git branch --merged main); then echo "  feat unexpectedly in --merged" >&2; return 1; fi
 }
 
 test_content_in_default_offline_is_safe() {
@@ -138,7 +138,7 @@ test_closed_pr_with_pull_ref_is_safe() {
     pr 2 CLOSED feat "$tip"
     out="$(scan)"
     assert_eq "$(row br:feat)" "safe closed-pr-recoverable" || return 1
-    "$SWEEP" show closed-pr-recoverable | grep -qF 'git fetch origin pull/2/head:feat' || { echo "  recovery hint missing" >&2; return 1; }
+    grep -qF 'git fetch origin pull/2/head:feat' < <("$SWEEP" show closed-pr-recoverable) || { echo "  recovery hint missing" >&2; return 1; }
     : "$out"
 }
 
@@ -277,7 +277,7 @@ test_default_and_current_never_offered() {
     scan --offline >/dev/null
     assert_eq "$(row "wt:$TR/clone")" "keep main-worktree" || return 1
     assert_eq "$(row "wt:$TR/w1")" "keep current-worktree" || return 1
-    if awk -F'\t' '$3=="safe"||$3=="ambiguous"' "$(plan_file)" | grep -q 'main'; then echo "  default offered" >&2; return 1; fi
+    if grep -q 'main' < <(awk -F'\t' '$3=="safe"||$3=="ambiguous"' "$(plan_file)"); then echo "  default offered" >&2; return 1; fi
 }
 
 # ---------- report and offline ----------
@@ -302,7 +302,7 @@ test_offline_banner_and_no_remote_delete() {
     assert_eq "$(row br:pushed)" "ambiguous offline-pr-unknown" || return 1
     "$SWEEP" apply >/dev/null 2>&1; rc=$?
     assert_eq "$rc" 0 || return 1
-    git ls-remote --heads origin idle | grep -q idle || { echo "  origin idle deleted offline" >&2; return 1; }
+    grep -q idle < <(git ls-remote --heads origin idle) || { echo "  origin idle deleted offline" >&2; return 1; }
 }
 
 # ---------- apply ----------
@@ -317,7 +317,7 @@ test_apply_removes_safe_and_rescan_is_idempotent() {
     out="$(scan)"
     assert_contains "$out" "Safe (0)" || return 1
     [ ! -d "$T/w1" ] || { echo "  w1 still there" >&2; return 1; }
-    if git ls-remote --heads origin feat | grep -q feat; then echo "  origin feat survived" >&2; return 1; fi
+    if grep -q feat < <(git ls-remote --heads origin feat); then echo "  origin feat survived" >&2; return 1; fi
 }
 
 test_apply_requires_approval_for_ambiguous() {
@@ -344,7 +344,7 @@ test_apply_no_work_lost() {
         if [ "$(git rev-list --count "$t" --not origin/main main --glob=refs/test-pull/* 2>/dev/null)" -eq 0 ]; then continue; fi
         # Same check content-in-default uses: the net change is patch-equivalent in main.
         mb="$(git merge-base main "$t")"; sq="$(git commit-tree "$t^{tree}" -p "$mb" -m sq)"
-        git cherry main "$sq" | grep -q '^-' || { echo "  work lost: $t" >&2; return 1; }
+        grep -q '^-' < <(git cherry main "$sq") || { echo "  work lost: $t" >&2; return 1; }
     done
 }
 
@@ -363,7 +363,7 @@ test_apply_remote_advanced_after_scan_not_deleted() {
     other="$T/other"; git clone -q "$O" "$other"
     (cd "$other" && git checkout -q r && commit o.txt o "remote work" && git push -q origin r)
     "$SWEEP" apply >/dev/null 2>&1
-    git ls-remote --heads origin r | grep -q r || { echo "  advanced remote branch deleted" >&2; return 1; }
+    grep -q r < <(git ls-remote --heads origin r) || { echo "  advanced remote branch deleted" >&2; return 1; }
 }
 
 test_apply_partial_failure_continues() {
@@ -411,7 +411,7 @@ test_prunable_detached_unreferenced_survives_apply() {
     scan --offline >/dev/null
     assert_eq "$(row "wt:$TR/d")" "ambiguous detached-unreferenced" || return 1
     "$SWEEP" apply --offline >/dev/null 2>&1
-    git worktree list --porcelain | grep -qxF "worktree $TR/d" || { echo "  prunable entry removed without approval" >&2; return 1; }
+    grep -qxF "worktree $TR/d" < <(git worktree list --porcelain) || { echo "  prunable entry removed without approval" >&2; return 1; }
     git -C "$T/d-moved" worktree repair >/dev/null 2>&1 && [ "$(git -C "$T/d-moved" rev-parse HEAD)" = "$c" ] || { echo "  moved worktree no longer repairable" >&2; return 1; }
 }
 
@@ -420,7 +420,7 @@ test_prunable_branch_worktree_is_safe_and_removed() {
     scan --offline >/dev/null
     assert_eq "$(row "wt:$TR/w1")" "safe no-unique-commits" || return 1
     "$SWEEP" apply --offline >/dev/null 2>&1 || return 1
-    if git worktree list --porcelain | grep -qF "$TR/w1"; then echo "  entry survived" >&2; return 1; fi
+    if grep -qF "$TR/w1" < <(git worktree list --porcelain); then echo "  entry survived" >&2; return 1; fi
     if git rev-parse -q --verify refs/heads/w1 >/dev/null; then echo "  branch survived" >&2; return 1; fi
     assert_contains "$(scan --offline)" "Safe (0)"
 }
