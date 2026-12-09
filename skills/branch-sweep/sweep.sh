@@ -167,8 +167,8 @@ content_in_default() { # tip -> 0 when the branch's net change is patch-equivale
         GIT_AUTHOR_NAME=branch-sweep GIT_AUTHOR_EMAIL=branch-sweep@localhost \
         GIT_COMMITTER_NAME=branch-sweep GIT_COMMITTER_EMAIL=branch-sweep@localhost \
         git commit-tree "$tree" -p "$mb" -m branch-sweep-squash 2>/dev/null)" || return 1
-    GIT_OBJECT_DIRECTORY="$SCRATCH/objects" GIT_ALTERNATE_OBJECT_DIRECTORIES="$OBJECTS" \
-        grep -q '^-' < <(git cherry "$DEF_UP" "$c" 2>/dev/null)
+    grep -q '^-' < <(GIT_OBJECT_DIRECTORY="$SCRATCH/objects" GIT_ALTERNATE_OBJECT_DIRECTORIES="$OBJECTS" \
+        git cherry "$DEF_UP" "$c" 2>/dev/null)
 }
 
 pull_ref() { # PR number -> sha of refs/pull/N/head on GitHub, empty when gone
