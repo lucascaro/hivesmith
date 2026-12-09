@@ -1,13 +1,14 @@
 ---
 id: destructive-git-operations-delete-by-compare-and-s
 title: "Destructive git operations delete by compare-and-swap against the scanned sha"
-status: proposed
+status: accepted
 date: 2026-11-29
 source: plan
 origin: "#105 plan"
 tags: git,safety,cleanup
 supersedes:
 superseded_by:
+accepted: 2026-11-30
 ---
 
 ## Context

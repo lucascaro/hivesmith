@@ -1,13 +1,14 @@
 ---
 id: deleting-a-branch-on-origin-requires-a-pr-whose-he
 title: "Deleting a branch on origin requires a PR whose head is its exact tip"
-status: proposed
+status: accepted
 date: 2026-11-30
 source: gate
 origin: "#105 gate"
 tags: git,cleanup,safety,remote
 supersedes:
 superseded_by:
+accepted: 2026-11-30
 ---
 
 ## Context

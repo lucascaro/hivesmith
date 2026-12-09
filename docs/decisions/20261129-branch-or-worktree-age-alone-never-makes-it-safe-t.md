@@ -1,13 +1,14 @@
 ---
 id: branch-or-worktree-age-alone-never-makes-it-safe-t
 title: "Branch or worktree age alone never makes it safe to delete"
-status: proposed
+status: accepted
 date: 2026-11-29
 source: operator
 origin: "brainstorm: Add a skill that safely cleans up finished worktrees and branches"
 tags: git,cleanup,safety
 supersedes:
 superseded_by:
+accepted: 2026-11-30
 ---
 
 ## Context
