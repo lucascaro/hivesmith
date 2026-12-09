@@ -202,7 +202,7 @@ classify() { # nnn
     ref=""; [ -n "$b" ] && ref="$(branch_ref "$b")"
     spec=""; [ -n "$ref" ] && spec="$(spec_on "$ref" "$nnn")"
     [ -n "$spec" ] || spec="$(spec_on "$DEF_UP" "$nnn")"
-    C_STAGE="$(printf '%s\n' "$spec" | fm stage)"; C_STAGE="${C_STAGE:--}"
+    C_STAGE="$(printf '%s\n' "$spec" | fm stage | LC_ALL=C tr -cd '[:upper:]' | cut -c1-12)"; C_STAGE="${C_STAGE:--}"
     plan=""; [ -n "$ref" ] && plan="$(plan_on "$ref" "$nnn")"
 
     case "$(col "$r" 3)" in

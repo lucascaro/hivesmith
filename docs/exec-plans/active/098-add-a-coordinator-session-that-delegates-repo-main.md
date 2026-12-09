@@ -409,6 +409,7 @@ Disposition: presented to the operator via plan-html and approved on the first p
 - **<date> iter <N>** — verdict: <APPROVE|COMMENT|REQUEST_CHANGES>; mergeable: <MERGEABLE|CONFLICTING|UNKNOWN>; findings_hash: <hex|empty>; threads_open: <n>; action: <stop|autofix+push|autofix+push (conflict)|escalated:<reason>>; head_sha: <short-sha>.
 - **2026-12-09 iter 1** — verdict: COMMENT; mergeable: MERGEABLE; findings_hash: b7e28c9261866b99bbef1b14b7a37507b016ccb252ef2591c253765ca940418f; threads_open: 0; action: escalated:ci-check-failed; head_sha: 64c4320.
 - **2026-12-09 iter 2** — verdict: COMMENT; mergeable: MERGEABLE; findings_hash: 2d44f2ebe4c382f1ebc2db55518799d1601e08562e1680eab6ecb64fb8cc5673; threads_open: 0; action: escalated:risky-fix-needs-human-decision; head_sha: a548ee5.
+- **2026-12-09 iter 3** — verdict: COMMENT; mergeable: MERGEABLE; findings_hash: 04a357dfcc449ae1060c9c123c4c74592007327e4bc870d7e89ff06f4304a049; threads_open: 0; action: escalated:risky-fix-needs-human-decision; head_sha: f18cc7b.
 
 ## Gate verdict
 

@@ -263,7 +263,10 @@ test_untrusted_pending_text_is_sanitized() {
     setup; stream 086 PLAN "$(printf '## Pending decision\n\n- **stop:** Plan\tX|y\n- **ask:** a\tb|c\n')"; reg 086 "$OLD_EPOCH"
     out="$(coord reconcile)"
     assert_contains "$out" "parked(lany)" || return 1
-    assert_eq "$(awk -F'\t' 'NF!=8' "$TSV" | wc -l | tr -d ' ')" 0
+    assert_eq "$(awk -F'\t' 'NF!=8' "$TSV" | wc -l | tr -d ' ')" 0 || return 1
+    stream 087 "$(printf 'PLAN\tx|y')"; reg 087 "$OLD_EPOCH"
+    out="$(coord reconcile)"
+    assert_eq "$(printf '%s\n' "$out" | awk -F'\t' '$1=="087"{print NF"/"$3}')" "6/PLAN"
 }
 
 test_dispatch_refuses_claimed_branch() {
