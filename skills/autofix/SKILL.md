@@ -300,6 +300,8 @@ Completeness is cheap when AI does the work. When you fix a finding, fix **every
       --field risky_without_test=<step-9a fixes with a no-test reason>
     ```
 
+    Omit `--field feature=<NNN>` when the PR has no spec (no `Fixes #<n>` / `feature/<n>-*` match). Never invent one: a feature-less row is recorded but kept out of feature throughput, and a made-up id would count as a feature.
+
     Pass `risky_with_test` and `risky_without_test` together, or both omitted when step 9a never ran. They count step-9a fixes only, so their sum is at most `risky`. `risky` also counts user-resolved conflict hunks, which aren't hardened. `hs-metric` rejects a sum above `risky`.
 
     `checks=SKIP` means step 10 was skipped under its own rule: `AGENTS.md` is absent, or the run applied no fixes (every finding RISKY, deferred, or already resolved). Emit `SKIP` rather than omitting the field — omission reads as "not recorded" — and never a `PASS` for checks that did not run.

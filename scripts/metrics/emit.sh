@@ -95,9 +95,15 @@ SCHEMA = {
     "plan_approved":    ({"feature", "rounds"}, {"via", "seconds_to_approval"}),
     "second_opinion":   ({"feature", "verdict", "confidence", "must_fix_count",
                           "applied_count", "round", "duration_s"}, set()),
-    "review_iteration": ({"feature", "pr", "iter", "verdict", "findings_count",
+    # review_iteration, autofix_applied and stall take an OPTIONAL `feature`:
+    # /review-loop and /autofix run on any PR, not only one with a spec. A
+    # feature-less row is still recorded (per-iteration cost, fix counts) but
+    # stays out of feature throughput, because report.py counts features and
+    # `live` only from rows that carry one. Requiring it made the agent either
+    # drop the event or invent a feature id, and the stream forbids both.
+    "review_iteration": ({"pr", "iter", "verdict", "findings_count",
                           "threads_open", "action"},
-                         {"findings_hash", "mergeable", "head_sha", "escalate_reason",
+                         {"feature", "findings_hash", "mergeable", "head_sha", "escalate_reason",
                           # Measured cost (#86). Each is omitted when its phase did
                           # not run or the harness did not report it — never 0.
                           "review_s", "autofix_s", "ci_wait_s", "escalation_wait_s",
@@ -106,13 +112,13 @@ SCHEMA = {
                           # the previous iteration's fix diff. All four or none.
                           "origin_in_fix", "origin_near_fix", "origin_carried",
                           "origin_new"}),
-    "autofix_applied":  ({"feature", "pr", "safe", "risky", "deferred"},
-                         {"threads_fixed", "threads_resolved", "threads_open", "checks",
+    "autofix_applied":  ({"pr", "safe", "risky", "deferred"},
+                         {"feature", "threads_fixed", "threads_resolved", "threads_open", "checks",
                           "risky_with_test", "risky_without_test"}),
     "gate_verdict":     ({"feature", "verdict", "acceptance", "non_goals",
                           "doc_accuracy"}, {"followups", "legacy_dimension", "seq",
                                             "phase", "decision_records"}),
-    "stall":            ({"feature", "retry", "stage"}, {"reason"}),
+    "stall":            ({"retry", "stage"}, {"feature", "pr", "reason"}),
     "stage_transition": ({"feature", "from", "to"}, set()),
     "feature_done":     ({"feature"}, {"pr", "seconds_total"}),
     # An accepted decision record stood in for an operator stop (#99): the
@@ -253,6 +259,11 @@ backfilled_flag = os.environ["HS_BACKFILLED"] == "1"
 effective_required = required
 if backfilled_flag:
     effective_required = required - BACKFILL_EXEMPT.get(event, set())
+    # Backfill reconstructs rows from plan files, so every backfilled row has a
+    # feature. Requiring it here keeps the optional-feature events from losing
+    # both keys at once (a backfilled review_iteration may also omit `pr`).
+    if "feature" in optional:
+        effective_required = effective_required | {"feature"}
 missing = sorted(effective_required - set(fields))
 if missing:
     hint = "" if backfilled_flag else (

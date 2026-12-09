@@ -115,7 +115,9 @@ def main() -> int:
     # contributor PRs, not this project's features, and printing them inside a
     # count that sits next to `features=` reads as feature activity.
     queue_events = by["pr_triaged"] + by["pr_landed"]
-    live_feature = [e for e in live if e.get("event") not in ("pr_triaged", "pr_landed")]
+    # Keyed on carrying a feature, the same rule as `features` above: covers
+    # the queue events and feature-less review/autofix rows on spec-less PRs.
+    live_feature = [e for e in live if e.get("feature")]
     queue_note = f"  queue={len(queue_events)}" if queue_events else ""
     print(f"PIPELINE   {args.since or 'all time'} → now      "
           f"features={len(features)}  live={len(live_feature)}  "
@@ -190,7 +192,8 @@ def main() -> int:
 
     iters = defaultdict(int)
     for e in by["review_iteration"]:
-        iters[e.get("feature")] = max(iters[e.get("feature")], e.get("iter", 1))
+        if e.get("feature"):  # spec-less PRs have no feature to converge
+            iters[e["feature"]] = max(iters[e["feature"]], e.get("iter", 1))
     iters = {k: iters[k] for k in sorted(iters, key=fnum)}
     gates = [1.0 if e.get("verdict") != "PASS" else 0.0
              for e in sorted(by["gate_verdict"], key=lambda e: fnum(e.get("feature")))]

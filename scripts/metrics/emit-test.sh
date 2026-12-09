@@ -153,6 +153,31 @@ before="$(lines)"
 # second-opinion vocabulary just because the field has the same name.
 reject test_enums_are_per_event 64 --event review_iteration --field feature=1 --field pr=2 --field iter=1 --field verdict=approve --field findings_count=0 --field threads_open=0 --field action=stop
 
+# --- spec-less PRs ------------------------------------------------------------
+# /review-loop and /autofix run on any PR, including one with no spec. Their
+# events take an optional `feature` so the run is recorded instead of dropped
+# or tagged with an invented id. `pr` stays required: it is the only key left.
+accept test_review_iteration_without_feature_is_accepted \
+  --event review_iteration --field pr=110 --field iter=1 --field verdict=APPROVE \
+  --field findings_count=0 --field threads_open=0 --field action=stop
+accept test_autofix_applied_without_feature_is_accepted \
+  --event autofix_applied --field pr=110 --field safe=3 --field risky=0 \
+  --field deferred=0 --field threads_open=0 --field checks=PASS
+accept test_stall_without_feature_is_accepted \
+  --event stall --field pr=110 --field stage=REVIEW --field retry=review-loop-guard \
+  --field reason=identical-findings
+before="$(lines)"
+reject test_autofix_applied_still_requires_pr 64 \
+  --event autofix_applied --field safe=1 --field risky=0 --field deferred=0
+reject test_review_iteration_still_requires_pr 64 \
+  --event review_iteration --field iter=1 --field verdict=APPROVE \
+  --field findings_count=0 --field threads_open=0 --field action=stop
+# A backfilled review_iteration may omit `pr`; it must not also lose `feature`,
+# or the row has no key at all. Backfill reads plan files, so it always has one.
+reject test_backfilled_review_iteration_requires_feature 64 \
+  --backfilled --backfill-source docs/x.md:1 --event review_iteration \
+  --field iter=1 --field verdict=APPROVE --field action=stop
+
 # --- PR queue events --------------------------------------------------------
 # /pr-queue triages contributor PRs, which have no spec behind them. Its two
 # events are keyed by `pr` and carry no `feature` — see the SCHEMA comment in
