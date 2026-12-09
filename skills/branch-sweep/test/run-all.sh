@@ -138,7 +138,8 @@ test_closed_pr_with_pull_ref_is_safe() {
     pr 2 CLOSED feat "$tip"
     out="$(scan)"
     assert_eq "$(row br:feat)" "safe closed-pr-recoverable" || return 1
-    grep -qF 'git fetch origin pull/2/head:feat' < <("$SWEEP" show closed-pr-recoverable) || { echo "  recovery hint missing" >&2; return 1; }
+    local out; out="$("$SWEEP" show closed-pr-recoverable)" || { echo "  show failed" >&2; return 1; }
+    grep -qF 'git fetch origin pull/2/head:feat' <<<"$out" || { echo "  recovery hint missing" >&2; return 1; }
     : "$out"
 }
 
