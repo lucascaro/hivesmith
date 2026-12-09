@@ -126,6 +126,7 @@ It refuses, with a `RESULT: FAIL reason=` you relay as-is:
 - `gh-offline`: `gh` is unavailable, so a merged or awaiting-merge stream can't be told apart. Fix `gh auth status` first;
 - `finished`: the stream is merged, closed or done;
 - `parked`: there is no answer yet (pass `--answered` only when you are carrying one);
+- `awaiting-merge`: the gate passed and the PR waits on the merge stop (pass `--answered` only when you are carrying the operator's merge decision);
 - `claimed`: a worker or someone else holds the branch;
 - `cap-reached`: `[coordinator] max_in_flight` workers are already running (default 2);
 - `overlap`: its plan shares files with another stream's.

@@ -69,7 +69,7 @@ printf '%s\n' "$*" >> "$METRIC_LOG"
 M
     chmod +x "$T/bin/gh" "$T/bin/metric"
     export PATH="$T/bin:$PATH" GH_STUB_PRS="$T/prs.tsv" GH_STUB_COMMENTS="$T/comments"
-    export HS_METRIC="$T/bin/metric" METRIC_LOG="$T/metrics.log" HIVESMITH_HOME="$T/home"
+    export HS_METRIC="$T/bin/metric" METRIC_LOG="$T/metrics.log" HIVESMITH_HOME="$T/home" HOME="$T/home"
     : > "$GH_STUB_PRS"; : > "$METRIC_LOG"
     COMMON="$(cd "$(git rev-parse --git-common-dir)" && pwd -P)"
     TSV="$COMMON/hivesmith/coordinator/streams.tsv"
