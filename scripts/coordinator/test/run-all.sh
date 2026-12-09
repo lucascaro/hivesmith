@@ -220,7 +220,35 @@ test_dispatch_fails_loudly_when_metric_rejected() {
     out="$(coord dispatch 64)"; rc=$?
     assert_contains "$out" "RESULT: FAIL reason=metric-rejected" || return 1
     assert_lacks "$out" "RESULT: PASS" || return 1
-    assert_eq "$rc" 1
+    assert_eq "$rc" 1 || return 1
+    # The registration is undone: no worker will run for it.
+    assert_eq "$(awk -F'\t' '$1=="064"' "$TSV" | wc -l | tr -d ' ')" 0
+}
+
+test_dispatch_refuses_multiline_slug() {
+    setup; add_spec_main 065 TRIAGE
+    assert_contains "$(coord dispatch 065 --slug "$(printf 'x\nfeature/65-y')")" "RESULT: FAIL reason=bad-branch" || return 1
+    assert_eq "$(awk -F'\t' '$1=="065"' "$TSV" | wc -l | tr -d ' ')" 0
+}
+
+test_stale_lock_is_broken_and_numeric_args_checked() {
+    setup; mkdir -p "$(dirname "$TSV")/.lock"; touch -t "$OLD" "$(dirname "$TSV")/.lock"
+    assert_contains "$(coord reserve "a title")" "RESULT: PASS cmd=reserve" || return 1
+    [ ! -d "$(dirname "$TSV")/.lock" ] || { echo "  lock left behind" >&2; return 1; }
+    assert_contains "$(coord reclaim x1)" "reason=usage" || return 1
+    assert_contains "$(coord unregister '')" "reason=usage"
+}
+
+test_reclaim_refuses_live_worktree() {
+    setup; stream 092 RESEARCH; reg 092 "$OLD_EPOCH"
+    git worktree add -q "$T/wt92" feature/92-feat-092
+    find "$T/wt92" -path "$T/wt92/.git" -prune -o -type f -exec touch -t "$OLD" {} +
+    (cd "$T/wt92" && exec sleep 30) & holder=$!
+    sleep 1
+    out="$(coord reclaim 092)"
+    kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null
+    assert_contains "$out" "RESULT: FAIL reason=not-stalled feature=092 state=running" || return 1
+    assert_eq "$(git -C "$T/wt92" branch --show-current)" feature/92-feat-092
 }
 
 test_dispatch_refuses_over_cap() {

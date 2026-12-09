@@ -122,6 +122,18 @@ put_row() { # nnn branch status dispatched_at dispatches last_state merged_at vi
     sort -t "$(printf '\t')" -k1,1 "$tmp" > "$tmp.s" && mv "$tmp.s" "$TSV"
     rm -f "$tmp"
 }
+# One writer at a time: mutating commands hold a mkdir lock for their whole run.
+# ponytail: a lock older than 2 minutes is taken as left by a killed run and broken.
+LOCK="$STATE_DIR/.lock"
+lock() {
+    local i=0
+    until mkdir "$LOCK" 2>/dev/null; do
+        [ -n "$(find "$LOCK" -maxdepth 0 -mmin +2 2>/dev/null)" ] && { rmdir "$LOCK" 2>/dev/null; continue; }
+        i=$((i + 1)); [ "$i" -lt 100 ] || die locked "path=$LOCK" 75
+        sleep 0.1
+    done
+    trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+}
 del_row() { local tmp; tmp="$(mktemp "$STATE_DIR/.streams.XXXXXX")"; awk -F'\t' -v n="$1" '$1!=n' "$TSV" > "$tmp" && mv "$tmp" "$TSV"; }
 
 # ---------- branch / content helpers ----------
@@ -131,7 +143,7 @@ branch_ref() { # branch -> best ref, or empty
 }
 # Branch names reach the worker brief's `git switch`: allow only feature/<n>[-slug].
 BRANCH_RE='^feature/[0-9]+(-[A-Za-z0-9._-]+)?$'
-valid_branch() { grep -Eq "$BRANCH_RE" <<<"$1"; }
+valid_branch() { [[ $1 =~ $BRANCH_RE ]]; }
 find_branch() { # nnn -> existing feature/<n>-* branch name, or empty
     local n=$((10#$1)) b
     b="$(git for-each-ref --format='%(refname:short)' "refs/heads/feature/$n-*" "refs/heads/feature/$n" 2>/dev/null | grep -E "$BRANCH_RE" | sed -n 1p)"
@@ -289,7 +301,7 @@ overlap_check() { # nnn -> sets OVERLAP_HIT to "path (with NNN)" lines
         [ -n "$theirs" ] || continue
         while IFS= read -r p; do
             [ -n "$p" ] || continue
-            if grep -qxF "$p" <<<"$theirs"; then OVERLAP_HIT="$OVERLAP_HIT$p (with $other)
+            if grep -qxF -- "$p" <<<"$theirs"; then OVERLAP_HIT="$OVERLAP_HIT$(clean "$p") (with $other)
 "; fi
         done <<EOF
 $mine
@@ -324,7 +336,7 @@ EOF
             if [ "$C_STATE" = merged ]; then
                 via=operator
                 prn="${C_PR#\#}"
-                if [ -n "$prn" ] && [ "$prn" != - ]; then case "$(gh pr view "$prn" --json comments --jq '.comments[].body' 2>/dev/null)" in *'Auto-merged under docs/decisions/'*) via=record ;; esac; fi
+                if [ -n "$prn" ] && [ "$prn" != - ]; then case "$(gh pr view "$prn" --json comments --jq '.comments[] | select(.authorAssociation == "OWNER" or .authorAssociation == "MEMBER" or .authorAssociation == "COLLABORATOR") | .body' 2>/dev/null)" in *'Auto-merged under docs/decisions/'*) via=record ;; esac; fi
                 put_row "$nnn" "$(col "$r" 2)" merged "$(col "$r" 4)" "$(col "$r" 5)" merged "$NOW" "$via"
                 echo "DRIFT: merged $nnn via=$via"; metric drift "feature=$nnn" reason=merged; drift=$((drift+1))
                 C_DETAIL="via=$via"
@@ -363,6 +375,7 @@ write_board() { # rows
 }
 
 # ---------- commands ----------
+case "$CMD" in begin|reserve|dispatch|reconcile|board|status|reclaim|unregister) lock ;; esac
 case "$CMD" in
 begin)
     if [ -n "${CLAUDE_CODE_SESSION_ID:-}" ]; then
@@ -376,6 +389,7 @@ begin)
         echo "hook: not installed — self-edit edits are not measured (install: hs-coordinator hook install)"
     fi
     reconcile
+    [ "$METRIC_FAIL" = 0 ] || die metric-rejected
     echo "RESULT: PASS cmd=begin max_in_flight=$MAX_IN_FLIGHT stall_minutes=$((STALL_S/60))"
     ;;
 end)
@@ -414,7 +428,7 @@ reserve)
     ;;
 dispatch)
     [ $# -ge 1 ] || die usage "usage: coord.sh dispatch <NNN> [--answered] [--slug <slug>]" 2
-    case "$1" in *[!0-9]*) die usage "NNN must be numeric" 2 ;; esac
+    case "$1" in ''|*[!0-9]*) die usage "NNN must be numeric" 2 ;; esac
     nnn="$(pad "$1")"; shift
     answered=0; slug=""
     while [ $# -gt 0 ]; do case "$1" in --answered) answered=1 ;; --slug) slug="${2:-}"; shift ;; *) die usage "unknown flag $1" 2 ;; esac; shift; done
@@ -457,9 +471,10 @@ dispatch)
     # An answered resume skips this: a stream parked at stop: overlap may be waiting on this
     # one, and a re-plan is re-checked at plan approval (feature-loop step 34).
     OVERLAP_HIT=""; [ "$answered" = 1 ] || overlap_check "$nnn"
+    # Undo the registration when the dispatch does not go ahead: no worker will run.
+    unregister_attempt() { if [ -n "$r" ]; then put_row "$nnn" "$old_b" "$old_st" "$old_d" "$dn" "$old_ls" "$(col "$r" 7)" "$(col "$r" 8)"; else del_row "$nnn"; fi; }
     if [ -n "$OVERLAP_HIT" ]; then
-        # Roll back the registration: an overlapping stream is not in flight.
-        if [ -n "$r" ]; then put_row "$nnn" "$old_b" "$old_st" "$old_d" "$dn" "$old_ls" "$(col "$r" 7)" "$(col "$r" 8)"; else del_row "$nnn"; fi
+        unregister_attempt
         printf '%s' "$OVERLAP_HIT" | sed 's/^/OVERLAP: /'
         metric overlap_blocked "feature=$nnn"
         die overlap "feature=$nnn"
@@ -467,7 +482,7 @@ dispatch)
     if [ "$answered" = 1 ]; then metric resume "feature=$nnn"; else metric dispatch "feature=$nnn"; fi
     # shellcheck disable=SC2013  # 3-digit numbers, one word per row
     write_board "$(for o in $(cut -f1 "$TSV"); do classify "$o"; printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$o" "$C_STATE" "$C_STAGE" "$C_BRANCH" "$C_PR" "$C_DETAIL"; done)"
-    [ "$METRIC_FAIL" = 0 ] || die metric-rejected
+    [ "$METRIC_FAIL" = 0 ] || { unregister_attempt; die metric-rejected "feature=$nnn"; }
     echo "RESULT: PASS cmd=dispatch feature=$nnn branch=$b base=${DEF_UP#refs/remotes/} answered=$answered"
     ;;
 overlap)
@@ -486,6 +501,7 @@ reconcile|board|status)
     ;;
 reclaim)
     [ $# -ge 1 ] || die usage "usage: coord.sh reclaim <NNN>" 2
+    case "$1" in ''|*[!0-9]*) die usage "NNN must be numeric" 2 ;; esac
     nnn="$(pad "$1")"
     gh_probe
     classify "$nnn"
@@ -497,6 +513,7 @@ reclaim)
     ;;
 unregister)
     if [ $# -ge 1 ]; then
+        case "$1" in ''|*[!0-9]*) die usage "NNN must be numeric" 2 ;; esac
         nnn="$(pad "$1")"
         case "$(col "$(row "$nnn")" 3)" in merged|closed|reserved) del_row "$nnn" ;; '') die not-registered "feature=$nnn" ;; *) die still-active "feature=$nnn" ;; esac
         echo "RESULT: PASS cmd=unregister feature=$nnn"

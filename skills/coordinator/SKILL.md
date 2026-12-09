@@ -149,7 +149,7 @@ Hosts without an agent tool run **one** stream inline in this thread, in park mo
 
 Do not trust the report: run `hs-coordinator reconcile` and act on the state it prints.
 
-`stalled` with `checked out in <wt>`: the worker died holding its branch. Run `hs-coordinator reclaim <NNN>`. It detaches a **clean**, dead worktree and moves no ref. On `reason=dirty`, the uncommitted work is the operator's call: show the path and ask. Then dispatch again. A stalled stream is never deleted, and cleanup of finished worktrees is `/branch-sweep`'s job (accepted records `branch-or-worktree-age-alone-never-makes-it-safe-t`, `destructive-git-operations-delete-by-compare-and-s`).
+`stalled` with `checked out in <wt>`: the worker died holding its branch. Run `hs-coordinator reclaim <NNN>`. It detaches a **clean**, dead worktree and moves no ref. On `reason=dirty`, the uncommitted work is the operator's call: show the path and ask. Then dispatch again. A stalled stream is never deleted, and `hs-coordinator unregister <NNN>` only drops a merged, closed or reserved row (with no argument it prunes those older than 7 days); and cleanup of finished worktrees is `/branch-sweep`'s job (accepted records `branch-or-worktree-age-alone-never-makes-it-safe-t`, `destructive-git-operations-delete-by-compare-and-s`).
 
 ## Rules
 
