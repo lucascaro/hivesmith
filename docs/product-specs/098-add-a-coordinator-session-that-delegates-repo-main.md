@@ -4,7 +4,7 @@ title: Add a coordinator session that delegates repo maintenance to subagents an
 type: enhancement
 complexity: L
 priority: P2
-stage: RESEARCH
+stage: IMPLEMENT
 ---
 
 # Add a coordinator session that delegates repo maintenance to subagents and runs periodic jobs
@@ -21,14 +21,19 @@ A maintainer running hivesmith from a single session does most of the coordinati
 - The operator works through one coordinator session. It understands requests and routes them to existing hivesmith skills or subagents, which do the investigation and implementation. The coordinator itself never edits files or runs long investigations.
 - It runs several streams in parallel (for example two features plus a PR queue) and surfaces only the decisions that need the operator: plan approval, merge, release and destructive actions.
 - On a fresh session it reads durable state, not chat history. Without being asked, it shows every in-flight stream with its stage and lists the pending decisions.
-- A task board lives in a local file shared by every worktree of the repo, under the repo's git common dir. It is never committed or pushed, and it regenerates automatically.
+- A task board lives in a local plain-text (Markdown) file shared by every worktree of the repo, under the repo's git common dir. It is never committed or pushed, and it regenerates automatically.
 - The coordinator pulls triaged issues from the backlog and works them on its own when the work is safe and clear. Safe and clear means all four of these hold:
   - no accepted decision record (#99) conflicts with it;
   - an accepted record covers its direction;
   - the spec has checkable success criteria;
   - the task has low ambiguity and a reviewer agent has no feedback.
 
-  If any one fails, the coordinator escalates to the operator.
+  If any one fails, the coordinator escalates to the operator. Mechanically, "safe and clear" means `hs-decision authorize plan` exits 0 for the feature's plan. That script already checks conflicts, the reviewer's verdict, the must-fix count and complexity, and it authorizes only `S` plans. Autonomous pickup therefore applies only to `S` features. No second, parallel test of "safe and clear" exists.
+- **Park at a stop.** A worker that reaches an operator stop (plan approval, merge, or any question for the operator) does not wait in place. It records the pending decision in its feature's durable files and ends its run. The coordinator surfaces the decision, first tries `hs-decision authorize` where a stop allows it, and only then asks the operator. It dispatches the worker again with the answer. A stream never blocks on a prompt that nobody can see.
+- **Soft enforcement, measured.** The coordinator should never edit files, but nothing blocks it (operator decision 2026-12-08). Where the host supports hooks, a file edit from a coordinator session is allowed, the session is warned in context, and the edit is recorded as a metric. A drift from the rule is therefore visible over time, not silent. Hosts without hooks get the prose rule only, and the coordinator says so on start.
+- **One source of truth.** A stream's stage is the spec's `stage:`, its PR, and its plan's ledger, all read from git and `gh`. The coordinator's own state file holds only which streams it registered and the decisions pending on the operator. On every start, resume or compaction, a script reconciles that file against git, worktrees and open PRs. The script, not the model, decides what changed. It treats a stream whose worker died as stalled, judged by branch activity, never by whether the host still lists the agent.
+- **Bounded fan-out.** A repo-configurable cap limits how many workers run at once (default 2). Two streams whose plans list overlapping files never run in parallel.
+- **Observable.** Coordinator events (dispatch, park, resume, stall, reconcile drift, cap reached) go to the `hs-metric` stream, so whether it is degrading over time can be measured.
 - Agents file new issues for problems they discover along the way.
 - The coordinator auto-merges only PRs in a category that an accepted record declares merge-eligible, and only after merge-gate passes. Every other merge waits for the operator.
 
@@ -51,6 +56,11 @@ Everything works in any hivesmith-installed repo, on any supported host. Existin
 - **P1:** The task board reflects every stream within one regeneration and is identical when read from any worktree. No board file ever appears in `git status`.
 - **P1:** Given one triaged issue that the records cover and one they don't, the coordinator takes the covered issue to PR without operator input and escalates the uncovered one.
 - **P1:** Kill and restart the session mid-stream. The coordinator's opening message lists every in-flight stream with its stage and every pending decision, and no finished stage is re-dispatched.
+- **P1 (mechanical witness):** A hook test proves the following. While a coordinator session is marked active, an Edit, Write or file-writing Bash call is allowed, but it produces a warning in context and appends a `coordinator` metric with `action=self_edit`. With no coordinator marker, the hook is silent and records nothing. On hosts without hooks, the coordinator's opening message says the rule is unenforced.
+- **P1 (mechanical witness):** A reconcile test runs against a fixture repo with a bare origin and a stub `gh`. It covers a registered stream whose worker died, a stream whose PR merged, an unregistered open PR on a feature branch, and `gh` failing. It asserts the reconcile output and that `gh` failing clears nothing.
+- **P1:** A worker that reaches the plan stop parks. The plan stays unapproved, the spec stays at `PLAN`, the pending decision is on disk, and the worker run ends. The coordinator's next status lists that decision, and answering it re-dispatches the worker, which resumes at the stop without redoing research.
+- **P1:** With the cap at N, the coordinator never has more than N workers running. Two ready features whose plans list a common file are never dispatched together.
+- **P1:** Each coordinator event (dispatch, park, resume, stall, reconcile drift, cap reached) is accepted by `hs-metric`, and an unknown event is still rejected.
 - **P1:** A request that matches an existing skill (for example "review PR 12") is routed to that skill, not reimplemented.
 - **P2:** A repo can declare a job (for example code-garden daily). Run under `/loop`, the job produces a PR or issue without operator input. While its earlier output is still unreviewed, the next run exits early and logs a skip.
 - **P2:** Coordinator status shows each declared job's last run, next due time, and any unreviewed output.
@@ -76,9 +86,19 @@ Shipped in three phases (one PR each, per-phase gate). The operator chose one sp
 **Depends on #99.** The decision records and correction loop in #99 are the guardrail for autonomous work and auto-merge. Phase 1's autonomy criteria cannot pass until #99 ships.
 
 **Open questions (from /brainstorm):**
-- What "low ambiguity" means, stated in a form someone outside the conversation can check.
+- ~~What "low ambiguity" means, stated in a form someone outside the conversation can check.~~ Resolved 2026-12-08: `hs-decision authorize plan` exits 0. This follows the accepted record `records-stand-in-for-operator-stops-only-through-h`.
 - Can Phase 3 research work on hosts without web access, or should it degrade gracefully?
-- How does the coordinator's durable state relate to the existing exec-plan ledgers: one source of truth or two?
+- ~~How does the coordinator's durable state relate to the existing exec-plan ledgers: one source of truth or two?~~ Resolved 2026-12-08: one. The spec stage, the PR and the ledger are the truth. The coordinator's state file holds only stream registrations and pending decisions.
+
+**Critique of prior art: lucas-game-studios `/orchestrate` (read 2026-12-08).** Worth keeping: state in the git common dir; "state is a hint, reality wins"; branch as claim; merges only through a script that prints RESULT lines and uses `--match-head-commit`; no permission laundering; a SessionStart hook that reprints state after compaction. Ways it degrades, each answered above:
+1. "Never implements" is stated in prose, while the skill's allowed tools include Write and Bash.
+2. Reconcile is the model diffing free-text notes.
+3. Liveness depends on the host's agent list, which dies with the session.
+4. The state file and per-item status are two sources of truth.
+5. Overlap between items is judged by reading design docs.
+6. Nothing caps concurrency or cost.
+7. There are no metrics.
+8. A 240-line prose procedure rots without tested scripts underneath.
 
 **Prior art and evidence (researched 2026-11-21):**
 - obra/superpowers `subagent-driven-development`. The controller never codes. Its most expensive failure is re-dispatching finished work after compaction, which it fixes with a ledger. It forbids parallel implementers.

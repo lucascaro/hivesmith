@@ -1,7 +1,7 @@
 ---
 name: review-loop
 description: Drive a PR through review → autofix → re-review until findings clear or escalation criteria hit
-argument-hint: "[pr-number] [--max-iterations N]"
+argument-hint: "[pr-number] [--max-iterations N] [--non-interactive]"
 allowed-tools: Read Glob Grep Bash Agent AskUserQuestion
 ---
 
@@ -17,6 +17,7 @@ Completeness is cheap when AI does the work. Keep iterating until findings actua
 
 ## Inputs
 
+- `--non-interactive` (set when `/feature-loop` runs with `--park`): pass `--non-interactive` to every autofix run in step 1's worker prompt, so autofix applies SAFE fixes without asking and turns risky ones into `escalate_reason`. That escalates the loop like any other escalation, and nothing ever waits on a prompt no one can see.
 - `$ARGUMENTS` first token: PR number. If omitted, detect from the current branch (`gh pr view --json number -q .number`). If neither resolves, stop and tell the user to pass a PR number.
 - `--max-iterations N` (default 5): hard stop on iteration count.
 

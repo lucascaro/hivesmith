@@ -1,11 +1,13 @@
 ---
 name: autofix
 description: "Auto-fix safe review findings, CI failures, and PR feedback — risky items surfaced for decision"
-argument-hint: "[pr-number]"
+argument-hint: "[pr-number] [--non-interactive]"
 allowed-tools: Read Glob Grep Edit Bash Agent AskUserQuestion
 ---
 
 # Autofix
+
+**Non-interactive mode (`--non-interactive`).** This mode is used when the run cannot reach the operator: inside a `/review-loop` iteration worker for a `/feature-loop --park` run started by `/coordinator`. No step asks anything. Step 6 behaves as option 1 (apply every SAFE fix). Step 9 and the caller-break check apply **no** risky fix: each one is reported as deferred, and the run's result carries `escalate_reason: "risky fix needs the operator: <file:line> <one line>"` (several are joined with `; `), which review-loop turns into an escalation. Without the flag, every prompt below runs as written.
 
 Automatically fix what is safely fixable from review findings, CI failures, or PR feedback. Risky or ambiguous items are surfaced for the user to decide.
 

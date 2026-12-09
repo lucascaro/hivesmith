@@ -129,6 +129,10 @@ SCHEMA = {
                          {"real_lines", "reported_lines", "mechanical",
                           "ci_class", "base_behind", "is_fork"}),
     "pr_landed":        ({"pr", "disposition"}, {"hold_reason", "sha", "autofix"}),
+    # The coordinator (#98): one event, `action` says what happened. `feature`
+    # is optional because drift and self_edit are not always about one stream.
+    # `count` carries the in-flight count on cap_reached.
+    "coordinator":      ({"action"}, {"feature", "reason", "count"}),
 }
 
 STAGES = {"TRIAGE", "RESEARCH", "PLAN", "IMPLEMENT", "REVIEW", "GATE", "DONE"}
@@ -177,6 +181,8 @@ ENUM = {
     # dependents from the run without any outward-facing write.
     ("pr_landed", "disposition"):    {"merged", "enqueued", "held", "closed",
                                       "skipped"},
+    ("coordinator", "action"):       {"dispatch", "park", "resume", "stall", "drift",
+                                      "cap_reached", "overlap_blocked", "self_edit"},
 }
 
 INT = {"seq", "confidence", "must_fix_count", "applied_count", "round", "rounds",
@@ -186,7 +192,7 @@ INT = {"seq", "confidence", "must_fix_count", "applied_count", "round", "rounds"
        "real_lines", "reported_lines", "base_behind",
        "review_s", "autofix_s", "ci_wait_s", "escalation_wait_s", "worker_tokens",
        "origin_in_fix", "origin_near_fix", "origin_carried", "origin_new",
-       "risky_with_test", "risky_without_test"}
+       "risky_with_test", "risky_without_test", "count"}
 
 NONNEG = (0, 10 ** 9)
 RANGE = {"confidence": (1, 10),

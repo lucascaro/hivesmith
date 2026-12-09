@@ -135,6 +135,12 @@ before="$(lines)"
 reject test_auto_approved_bad_stop_rejected 64 --event auto_approved --field feature=099 --field stop=deploy --field record=x
 reject test_auto_approved_requires_record 64 --event auto_approved --field feature=099 --field stop=plan
 reject test_gate_verdict_decision_records_bad_value_rejected 64 --event gate_verdict --field feature=099 --field verdict=PASS --field acceptance=PASS --field non_goals=PASS --field doc_accuracy=PASS --field decision_records=OK
+accept test_coordinator_event_valid --event coordinator --field action=dispatch --field feature=098
+accept test_coordinator_cap_reached_count --event coordinator --field action=cap_reached --field count=2
+before="$(lines)"
+reject test_coordinator_bad_action_rejected 64 --event coordinator --field action=explode
+reject test_coordinator_missing_action_rejected 64 --event coordinator --field feature=098
+reject test_coordinator_count_not_int_rejected 64 --event coordinator --field action=cap_reached --field count=two
 accept test_action_enum_with_a_space_is_accepted \
   --event review_iteration --field feature=069 --field pr=70 --field iter=1 \
   --field verdict=REQUEST_CHANGES --field findings_count=3 --field threads_open=0 \

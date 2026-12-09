@@ -4,3 +4,8 @@
 # Ignored directories that /branch-sweep may delete with a worktree, on top of its
 # built-in list. .rendered is install.sh output; .plans is plan-html review scratch.
 regenerable = [".rendered", ".plans"]
+
+# [coordinator]
+# Read from the default branch only. Defaults shown.
+# max_in_flight = 2     # workers running at once
+# stall_minutes = 30    # no activity for this long, and a stream with no worker is stalled
