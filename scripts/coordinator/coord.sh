@@ -129,10 +129,13 @@ branch_ref() { # branch -> best ref, or empty
     if git rev-parse -q --verify "refs/heads/$1" >/dev/null; then printf 'refs/heads/%s' "$1"
     elif git rev-parse -q --verify "refs/remotes/origin/$1" >/dev/null; then printf 'refs/remotes/origin/%s' "$1"; fi
 }
+# Branch names reach the worker brief's `git switch`: allow only feature/<n>[-slug].
+BRANCH_RE='^feature/[0-9]+(-[A-Za-z0-9._-]+)?$'
+valid_branch() { grep -Eq "$BRANCH_RE" <<<"$1"; }
 find_branch() { # nnn -> existing feature/<n>-* branch name, or empty
     local n=$((10#$1)) b
-    b="$(git for-each-ref --format='%(refname:short)' "refs/heads/feature/$n-*" "refs/heads/feature/$n" 2>/dev/null | sed -n 1p)"
-    [ -n "$b" ] || b="$(git for-each-ref --format='%(refname:lstrip=3)' "refs/remotes/origin/feature/$n-*" "refs/remotes/origin/feature/$n" 2>/dev/null | sed -n 1p)"
+    b="$(git for-each-ref --format='%(refname:short)' "refs/heads/feature/$n-*" "refs/heads/feature/$n" 2>/dev/null | grep -E "$BRANCH_RE" | sed -n 1p)"
+    [ -n "$b" ] || b="$(git for-each-ref --format='%(refname:lstrip=3)' "refs/remotes/origin/feature/$n-*" "refs/remotes/origin/feature/$n" 2>/dev/null | grep -E "$BRANCH_RE" | sed -n 1p)"
     printf '%s' "$b"
 }
 file_on() { # ref dir nnn -> path of <dir>/<NNN>-*.md on ref
@@ -189,7 +192,8 @@ gh_probe() {
     fi
 }
 # Plan text comes from a worker branch: untrusted. Keep it to one TSV- and table-safe line.
-clean() { printf '%s' "$1" | tr '\t\r\n|' '   /' | cut -c1-200; }
+# ponytail: [:print:] under C drops non-ASCII too; allow UTF-8 if titles need it.
+clean() { printf '%s' "$1" | tr '\t\r\n|' '   /' | LC_ALL=C tr -cd '[:print:]' | cut -c1-200; }
 pr_for() { printf '%s\n' "$PRS" | awk -F'\t' -v b="$1" '$3==b' | sort -t "$(printf '\t')" -k1,1nr | sed -n 1p; }
 
 # ---------- classify one stream ----------
@@ -302,7 +306,7 @@ reconcile() { # [--offline]
         while IFS="$(printf '\t')" read -r prn st b _; do
             [ "$st" = OPEN ] || continue
             n="$(printf '%s' "$b" | sed -n 's#^feature/\([0-9][0-9]*\)\(-.*\)\{0,1\}$#\1#p')"
-            [ -n "$n" ] || continue
+            { [ -n "$n" ] && valid_branch "$b"; } || continue
             nnn="$(pad "$n")"
             [ -z "$(row "$nnn")" ] || continue
             put_row "$nnn" "$b" active 0 0 - - -
@@ -393,7 +397,7 @@ ready)
         st="$(printf '%s\n' "$t" | fm stage)"
         case "$st" in TRIAGE|RESEARCH|PLAN|IMPLEMENT|REVIEW|GATE) ;; *) continue ;; esac
         pr="$(printf '%s\n' "$t" | fm priority)"; [ -n "$pr" ] || pr=P9
-        printf '%s\t%s\t%s\t%s\n' "$nnn" "$pr" "$st" "$(printf '%s\n' "$t" | fm title)"
+        printf '%s\t%s\t%s\t%s\n' "$nnn" "$(clean "$pr")" "$(clean "$st")" "$(clean "$(printf '%s\n' "$t" | fm title)")"
     done | sort -t "$(printf '\t')" -k2,2 -k1,1
     echo "RESULT: PASS cmd=ready"
     ;;
@@ -448,8 +452,11 @@ dispatch)
     fi
     r="$(row "$nnn")"; dn="$(col "$r" 5)"; [ -n "$dn" ] || dn=0
     old_b="$(col "$r" 2)"; old_st="$(col "$r" 3)"; old_d="$(col "$r" 4)"; old_ls="$(col "$r" 6)"
+    valid_branch "$b" || die bad-branch "feature=$nnn branch=$(clean "$b")"
     put_row "$nnn" "$b" active "$NOW" "$((dn+1))" dispatched - -
-    overlap_check "$nnn"
+    # An answered resume skips this: a stream parked at stop: overlap may be waiting on this
+    # one, and a re-plan is re-checked at plan approval (feature-loop step 34).
+    OVERLAP_HIT=""; [ "$answered" = 1 ] || overlap_check "$nnn"
     if [ -n "$OVERLAP_HIT" ]; then
         # Roll back the registration: an overlapping stream is not in flight.
         if [ -n "$r" ]; then put_row "$nnn" "$old_b" "$old_st" "$old_d" "$dn" "$old_ls" "$(col "$r" 7)" "$(col "$r" 8)"; else del_row "$nnn"; fi

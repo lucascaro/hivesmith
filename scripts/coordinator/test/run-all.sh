@@ -255,6 +255,27 @@ test_dispatch_refuses_when_gh_offline() {
     assert_eq "$(awk -F'\t' '$1=="082"' "$TSV" | wc -l | tr -d ' ')" 0
 }
 
+test_dispatch_refuses_unsafe_branch_name() {
+    setup; add_spec_main 088 TRIAGE
+    # shellcheck disable=SC2016  # the literal $(id) is the payload
+    assert_contains "$(coord dispatch 088 --slug 'x;touch$(id)')" "RESULT: FAIL reason=bad-branch" || return 1
+    assert_eq "$(awk -F'\t' '$1=="088"' "$TSV" | wc -l | tr -d ' ')" 0
+}
+
+test_answered_resume_skips_overlap() {
+    setup
+    stream 089 IMPLEMENT "$(files_plan scripts/y.sh)"; reg 089 "$(date +%s)"
+    stream 090 PLAN "$(printf '%s\n\n## Pending decision\n\n- **stop:** merge\n- **ask:** merge?\n' "$(files_plan scripts/y.sh)")"; reg 090 "$OLD_EPOCH"
+    assert_contains "$(coord dispatch 090 --answered)" "RESULT: PASS cmd=dispatch feature=090"
+}
+
+test_control_bytes_stripped_from_detail() {
+    setup; stream 091 PLAN "$(printf '## Pending decision\n\n- **stop:** plan\n- **ask:** a\033[31mred\n')"; reg 091 "$OLD_EPOCH"
+    out="$(coord reconcile)"
+    assert_contains "$out" "a[31mred" || return 1
+    assert_lacks "$out" "$(printf '\033')"
+}
+
 test_dispatch_parked_needs_answer() {
     setup; stream 081 PLAN "$(printf '## Pending decision\n\n- **stop:** plan\n- **ask:** ok?\n')"; reg 081 "$OLD_EPOCH"
     assert_contains "$(coord dispatch 081)" "RESULT: FAIL reason=parked" || return 1
