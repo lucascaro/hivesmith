@@ -146,7 +146,7 @@ jobs:
           rm "$HOME/.claude/agents/hs-reviewer.md"
           echo mine > "$HOME/mine.md"
           ln -s "$HOME/mine.md" "$HOME/.claude/agents/hs-reviewer.md"
-          ./install.sh | grep -q 'WARN.*hs-reviewer.md'
+          grep -q 'WARN.*hs-reviewer.md' <<< "$(./install.sh)"
           test "$(readlink "$HOME/.claude/agents/hs-reviewer.md")" = "$HOME/mine.md"
           rm "$HOME/.claude/agents/hs-reviewer.md"
 
