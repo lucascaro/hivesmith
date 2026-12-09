@@ -4,7 +4,8 @@ title: Add a coordinator session that delegates repo maintenance to subagents an
 type: enhancement
 complexity: L
 priority: P2
-stage: IMPLEMENT
+pr: 109
+stage: REVIEW
 ---
 
 # Add a coordinator session that delegates repo maintenance to subagents and runs periodic jobs

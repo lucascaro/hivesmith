@@ -3,8 +3,8 @@
 - **Spec:** [docs/product-specs/098-add-a-coordinator-session-that-delegates-repo-main.md](../../product-specs/098-add-a-coordinator-session-that-delegates-repo-main.md)
 - **Issue:** #98
 - **Status:** active
-- **PR:** —
-- **Branch:** —
+- **PR:** #109
+- **Branch:** feature/98-add-a-coordinator-session-that-delegates-repo-main
 - **Phase:** 1 of 3          <!-- optional: "N of M" when this plan's PR delivers one slice of a
                              multi-phase feature. Absent (or "—") means single-phase, and the
                              gate behaves as it always has. While N < M, /merge-gate records a
