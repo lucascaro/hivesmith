@@ -182,18 +182,20 @@ GH_STATE=offline; PRS=""   # TSV: number state head oid
 gh_probe() {
     [ "${1:-}" = --offline ] && return 0
     if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1 \
-        && PRS="$(gh pr list --state all --limit 1000 --json number,state,headRefName,headRefOid \
-            --jq '.[] | [.number, .state, .headRefName, .headRefOid] | @tsv' 2>/dev/null)"; then
+        && PRS="$(gh pr list --state all --limit 1000 --json number,state,headRefName,headRefOid,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | [.number, .state, .headRefName, .headRefOid] | @tsv' 2>/dev/null)"; then
         GH_STATE=online
         git fetch --quiet origin 2>/dev/null || true
     fi
 }
+# Plan text comes from a worker branch: untrusted. Keep it to one TSV- and table-safe line.
+clean() { printf '%s' "$1" | tr '\t\r\n|' '   /' | cut -c1-200; }
 pr_for() { printf '%s\n' "$PRS" | awk -F'\t' -v b="$1" '$3==b' | sort -t "$(printf '\t')" -k1,1nr | sed -n 1p; }
 
 # ---------- classify one stream ----------
 # Sets: C_STATE C_STAGE C_BRANCH C_PR C_DETAIL C_WT
 classify() { # nnn
-    local nnn="$1" r b ref spec plan pr prn prs proid wt age last d c tip
+    local nnn="$1" r b ref spec plan pr prn prs proid wt age last d c tip tipc
     r="$(row "$nnn")"
     b="$(col "$r" 2)"; [ -n "$b" ] && [ "$b" != - ] || b="$(find_branch "$nnn")"
     C_BRANCH="${b:--}"; C_PR="-"; C_DETAIL=""; C_WT=""
@@ -231,18 +233,21 @@ classify() { # nnn
         fi
         return
     fi
+    tipc=0; [ -n "$ref" ] && tipc="$(git log -1 --format=%ct "$ref" 2>/dev/null || echo 0)"
+    if [ "$d" -ge "$tipc" ] && [ $(( NOW - d )) -lt "$STALL_S" ]; then C_STATE=dispatched; return; fi
     if grep -q '^## Pending decision[[:space:]]*$' <<<"$plan"; then
         local stop ask
         stop="$(printf '%s\n' "$plan" | section 'Pending decision' | sed -n 's/^- \*\*stop:\*\* *//p' | sed -n 1p)"
         ask="$(printf '%s\n' "$plan" | section 'Pending decision' | sed -n 's/^- \*\*ask:\*\* *//p' | sed -n 1p)"
-        C_STATE="parked(${stop:-question})"; C_DETAIL="$ask"; return
+        stop="$(printf '%s' "$stop" | tr -cd 'a-z0-9-' | cut -c1-40)"
+        C_STATE="parked(${stop:-question})"; C_DETAIL="$(clean "$ask")"; return
     fi
     if [ "$prs" = OPEN ]; then
         local ledger verdict
         ledger="$(printf '%s\n' "$plan" | section 'PR convergence ledger' | grep 'action:' | tail -n 1)"
         verdict="$(printf '%s\n' "$plan" | section 'Gate verdict' | sed -n 's/.*verdict: *\([A-Z_]*\).*/\1/p' | tail -n 1)"
         case "$ledger" in *'action: escalated'*)
-            C_STATE='parked(escalation)'; C_DETAIL="$(printf '%s' "$ledger" | sed 's/.*action: *//')"; return ;;
+            C_STATE='parked(escalation)'; C_DETAIL="$(clean "$(printf '%s' "$ledger" | sed 's/.*action: *//')")"; return ;;
         esac
         case "$verdict" in FAIL|NEEDS_FOLLOWUP)
             if [ "$age" -lt "$STALL_S" ]; then C_STATE=running; else C_STATE='parked(gate)'; C_DETAIL="gate $verdict"; fi
@@ -475,6 +480,7 @@ reconcile|board|status)
 reclaim)
     [ $# -ge 1 ] || die usage "usage: coord.sh reclaim <NNN>" 2
     nnn="$(pad "$1")"
+    gh_probe
     classify "$nnn"
     [ "$C_STATE" = stalled ] && [ -n "$C_WT" ] || die not-stalled "feature=$nnn state=$C_STATE"
     is_live "$C_WT" && die live "worktree=$C_WT"

@@ -148,7 +148,8 @@ test_reconcile_pr_stage_states_from_ledger_and_verdict() {
     assert_eq "$(state_of 021)" 'parked(gate)' || return 1
     # A just-failed gate with recent activity is still running (one-retry rule).
     stream 022 GATE "$(printf '## Gate verdict\n\n- **2026-12-08** — verdict: FAIL; one-line: x\n')"
-    reg 022 "$(date +%s)"; pr 122 OPEN feature/22-feat-022 "$(git rev-parse feature/22-feat-022)"
+    git checkout -q feature/22-feat-022; git commit -q --allow-empty -m "fix: gate finding"; git checkout -q main
+    reg 022 "$OLD_EPOCH"; pr 122 OPEN feature/22-feat-022 "$(git rev-parse feature/22-feat-022)"
     assert_eq "$(state_of 022)" running || return 1
     # DONE + open PR whose head is the gate-pass commit: awaiting-merge.
     stream 023 DONE; git checkout -q feature/23-feat-023; git commit -q --allow-empty -m "chore: gate pass #23"; git checkout -q main
@@ -247,6 +248,22 @@ test_dispatch_parked_needs_answer() {
     assert_contains "$(coord dispatch 081)" "RESULT: FAIL reason=parked" || return 1
     assert_contains "$(coord dispatch 081 --answered)" "RESULT: PASS cmd=dispatch feature=081" || return 1
     assert_contains "$(cat "$METRIC_LOG")" "action=resume --field feature=081"
+}
+
+test_answered_dispatch_holds_claim_and_counts_toward_cap() {
+    setup; stream 083 PLAN "$(printf '## Pending decision\n\n- **stop:** plan\n- **ask:** ok?\n')"; reg 083 "$OLD_EPOCH"
+    add_spec_main 084 TRIAGE; add_spec_main 085 TRIAGE
+    coord dispatch 083 --answered >/dev/null
+    assert_contains "$(coord dispatch 083 --answered)" "RESULT: FAIL reason=claimed" || return 1
+    coord dispatch 084 >/dev/null
+    assert_contains "$(coord dispatch 085)" "RESULT: FAIL reason=cap-reached"
+}
+
+test_untrusted_pending_text_is_sanitized() {
+    setup; stream 086 PLAN "$(printf '## Pending decision\n\n- **stop:** Plan\tX|y\n- **ask:** a\tb|c\n')"; reg 086 "$OLD_EPOCH"
+    out="$(coord reconcile)"
+    assert_contains "$out" "parked(lany)" || return 1
+    assert_eq "$(awk -F'\t' 'NF!=8' "$TSV" | wc -l | tr -d ' ')" 0
 }
 
 test_dispatch_refuses_claimed_branch() {
