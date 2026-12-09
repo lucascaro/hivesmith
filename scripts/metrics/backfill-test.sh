@@ -236,6 +236,32 @@ json_out="$(cat "$PRQ_JSON" 2>/dev/null)"
 check   test_pr_queue_json_live_excludes_queue  '"live": 0'        "$json_out"
 check   test_pr_queue_json_reports_queue        '"queue": 4'       "$json_out"
 
+# ---- report.py spec-less review rows ----------------------------------------
+# review_iteration / autofix_applied without a `feature` come from PRs with no
+# spec. They must not count as a feature, as `live` feature activity, or as a
+# feature's iterations-to-converge (a None key there printed as a feature).
+SPECLESS="$HIVESMITH_HOME/specless.jsonl"
+: > "$SPECLESS"
+{
+  "$EMIT" --event review_iteration --field feature=101 --field pr=7 --field iter=2 \
+    --field verdict=APPROVE --field findings_count=0 --field threads_open=0 \
+    --field action=stop --dry-run
+  "$EMIT" --event review_iteration --field pr=110 --field iter=9 \
+    --field verdict=APPROVE --field findings_count=0 --field threads_open=0 \
+    --field action=stop --dry-run
+  "$EMIT" --event autofix_applied --field pr=110 --field safe=3 --field risky=0 \
+    --field deferred=0 --dry-run
+} >> "$SPECLESS" 2>/dev/null
+check test_specless_fixture_has_three_rows 3 "$(wc -l < "$SPECLESS" | tr -d ' ')"
+sl_out="$(python3 "$REPORT" --repo . --events "$SPECLESS" 2>&1)"
+check   test_specless_rows_do_not_inflate_features "features=1"  "$sl_out"
+check   test_specless_rows_not_counted_live        "live=1"      "$sl_out"
+# The spec-less row is iter=9; it must not reach the per-feature trend.
+nocheck test_specless_rows_not_in_iteration_trend  "9.0"         "$sl_out"
+SPECLESS_JSON="$HIVESMITH_HOME/specless.json"
+python3 "$REPORT" --repo . --events "$SPECLESS" --json "$SPECLESS_JSON" >/dev/null 2>&1
+check   test_specless_json_live_matches_stdout     '"live": 1'   "$(cat "$SPECLESS_JSON" 2>/dev/null)"
+
 # ---- report.py review-loop cost block (feature 086) -----------------------
 # The block reads only rows that carry the measured fields. Distinct values per
 # phase keep one phase's line from satisfying another phase's assertion.

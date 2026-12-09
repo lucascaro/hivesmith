@@ -174,7 +174,7 @@ For iteration `i` from 1 to `--max-iterations`:
 
    If `review_completed: true` but `unresolved_threads_post == "unknown"`, append an escalated ledger entry (when a plan exists) with `threads_open: unknown`, `action: escalated:post-autofix-thread-query-failed`, and the actual post SHA. Attempt to post the §3 escalation comment to the PR: state that the post-autofix query failed after retry and the current count is unknown, list only pre-query thread URLs as last observed, and ask the user to rerun after GitHub API recovery. Do not claim any thread remains open or was resolved. If posting the comment also fails, report that failure to the user without claiming the comment was posted. Then surface the escalation and stop before numeric loop detection. Do not emit `review_iteration`: its schema requires an integer `threads_open`, and guessing would corrupt telemetry.
 
-3. **Loop-detection guard.** If `envelope.findings_hash` is non-empty and equals `prev_findings_hash`, emit `~/.hivesmith/bin/hs-metric --event stall --field feature=<NNN> --field stage=REVIEW --field retry=review-loop-guard --field reason=identical-findings` and escalate with reason `"loop-detection guard: identical findings two iterations in a row"`. Otherwise set `prev_findings_hash = envelope.findings_hash`.
+3. **Loop-detection guard.** If `envelope.findings_hash` is non-empty and equals `prev_findings_hash`, emit `~/.hivesmith/bin/hs-metric --event stall --field feature=<NNN> --field pr=<n> --field stage=REVIEW --field retry=review-loop-guard --field reason=identical-findings` and escalate with reason `"loop-detection guard: identical findings two iterations in a row"`. Otherwise set `prev_findings_hash = envelope.findings_hash`.
 
 4. **Append to the plan ledger** (only if a matching plan was found in the cold-start step). Add one line to the plan's `## PR convergence ledger` section:
 
@@ -204,6 +204,8 @@ For iteration `i` from 1 to `--max-iterations`:
      --field origin_in_fix=<n> --field origin_near_fix=<n> \
      --field origin_carried=<n> --field origin_new=<n>
    ```
+
+   **No spec, no `feature`.** When no matching plan was found above, drop `--field feature=<NNN>` here and on the loop-detection `stall` event; `pr` keys the row. Never invent an id: a feature-less row is recorded but kept out of feature throughput.
 
    **Every cost field is optional. Pass it only when you have a measured value, and drop the flag otherwise.**
    - Pass `review_s`, `autofix_s` and `ci_wait_s` only when the envelope carries them.
