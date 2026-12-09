@@ -23,8 +23,8 @@ TOOL="$HERE/regressions.py"
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL+1)); printf '  FAIL  %s\n     -> %s\n' "$1" "$2"; }
-check(){ if printf '%s' "$3" | grep -qF -- "$2"; then ok "$1"; else bad "$1" "wanted '$2' in: $(printf '%s' "$3" | tr '\n' '|' | tail -c 300)"; fi; }
-nocheck(){ if printf '%s' "$3" | grep -qF -- "$2"; then bad "$1" "did not want '$2'"; else ok "$1"; fi; }
+check(){ if grep -qF -- "$2" <<<"$3"; then ok "$1"; else bad "$1" "wanted '$2' in: $(printf '%s' "$3" | tr '\n' '|' | tail -c 300)"; fi; }
+nocheck(){ if grep -qF -- "$2" <<<"$3"; then bad "$1" "did not want '$2'"; else ok "$1"; fi; }
 
 REPO="$(mktemp -d)"; trap 'rm -rf "$REPO"' EXIT
 cd "$REPO" || exit 1
@@ -120,7 +120,7 @@ else bad test_absence_is_never_a_failure "exit $rc: $out"; fi
 printf -- '---\nissue: 21\ntype: added\nbump: patch\nregression_of: 10\n---\n- x\n' > .changesets/021-c21.md
 git add -A && git commit -qm "chore: bad type"
 out="$(v)"; rc=$?
-if [[ $rc -ne 0 ]] && printf '%s' "$out" | grep -q "requires type: fixed"; then
+if [[ $rc -ne 0 ]] && grep -q "requires type: fixed" <<<"$out"; then
   ok test_regression_of_on_non_fixed_is_rejected
 else bad test_regression_of_on_non_fixed_is_rejected "exit $rc: $out"; fi
 git rm -q .changesets/021-c21.md && git commit -qm "chore: drop"
@@ -128,7 +128,7 @@ git rm -q .changesets/021-c21.md && git commit -qm "chore: drop"
 printf -- '---\nissue: 22\ntype: fixed\nbump: patch\nregression_of: unknown\n---\n- x\n' > .changesets/022-c22.md
 git add -A && git commit -qm "chore: prose declaration"
 out="$(v)"; rc=$?
-if [[ $rc -ne 0 ]] && printf '%s' "$out" | grep -q "omit the field rather than guessing"; then
+if [[ $rc -ne 0 ]] && grep -q "omit the field rather than guessing" <<<"$out"; then
   ok test_prose_declaration_is_rejected
 else bad test_prose_declaration_is_rejected "exit $rc: $out"; fi
 git rm -q .changesets/022-c22.md && git commit -qm "chore: drop"
@@ -178,7 +178,7 @@ else
 fi
 
 out="$(python3 "$TOOL" . --validate-changed no-such-ref topic 2>&1)"; rc=$?
-if [[ $rc -ne 0 ]] && printf '%s' "$out" | grep -q "unresolvable-ref"; then
+if [[ $rc -ne 0 ]] && grep -q "unresolvable-ref" <<<"$out"; then
   ok test_unresolvable_ref_fails_loudly
 else
   bad test_unresolvable_ref_fails_loudly "a bad base ref must not report PASS (exit $rc: $out)"

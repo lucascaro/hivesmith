@@ -27,13 +27,13 @@ assert_eq() {
 }
 
 assert_contains() {
-    if printf '%s' "$1" | grep -qF "$2"; then return 0; fi
+    if grep -qF "$2" <<<"$1"; then return 0; fi
     printf '  ASSERT FAIL: output did not contain [%s]\n' "$2" >&2
     return 1
 }
 
 assert_not_contains() {
-    if ! printf '%s' "$1" | grep -qF "$2"; then return 0; fi
+    if ! grep -qF "$2" <<<"$1"; then return 0; fi
     printf '  ASSERT FAIL: output unexpectedly contained [%s]\n' "$2" >&2
     return 1
 }
@@ -173,7 +173,7 @@ test_read_filter() {
     assert_not_contains "$out" "ecosystem/bun/bn" || { rm -rf "$tmp"; unset BRAIN_HOME; return 1; }
     assert_contains "$out" "/pa" || { rm -rf "$tmp"; unset BRAIN_HOME; return 1; }
     # B's project entry must NOT surface in A's read.
-    if printf '%s' "$out" | grep -q "/pb"; then
+    if grep -q "/pb" <<<"$out"; then
         printf '  ASSERT FAIL: project=B entry leaked into project=A read\n' >&2
         rm -rf "$tmp"; unset BRAIN_HOME; return 1
     fi
@@ -244,7 +244,7 @@ JSON
     (cd "$tmp/A" && echo "lesson" | HIVESMITH_SKILL=t "$BRAIN_DIR/append.sh" --slug stale --scope project --graph-nodes "foo,bar" --confidence 0.5 >/dev/null)
     out="$(cd "$tmp/A" && bash "$GARDEN" --report 2>&1)"
     assert_contains "$out" "stale graph_node \"bar\"" || { rm -rf "$tmp"; unset BRAIN_HOME; return 1; }
-    if printf '%s' "$out" | grep -q "stale graph_node \"foo\""; then
+    if grep -q "stale graph_node \"foo\"" <<<"$out"; then
         printf '  ASSERT FAIL: foo should not be flagged stale\n' >&2
         rm -rf "$tmp"; unset BRAIN_HOME; return 1
     fi

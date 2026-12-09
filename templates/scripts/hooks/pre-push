@@ -24,7 +24,7 @@ gate="$(git rev-parse --show-toplevel)/scripts/check-changeset.sh"
 # branch. Empty stdin falls through to the gate rather than skipping it —
 # a hook that silently passes when it cannot tell is the wrong default.
 refs="$(cat)"
-if [[ -n "$refs" ]] && ! awk '{ print $3 }' <<<"$refs" | grep -qv '^refs/tags/'; then
+if [[ -n "$refs" ]] && ! grep -qv '^refs/tags/' < <(awk '{ print $3 }' <<<"$refs"); then
     exit 0
 fi
 

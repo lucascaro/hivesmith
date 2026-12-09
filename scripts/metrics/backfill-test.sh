@@ -26,8 +26,8 @@ EMIT="$HERE/emit.sh"
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL+1)); printf '  FAIL  %s\n     -> %s\n' "$1" "$2"; }
-check(){ if printf '%s' "$3" | grep -qF -- "$2"; then ok "$1"; else bad "$1" "wanted '$2' in: $(printf '%s' "$3" | tr '\n' '|' | tail -c 300)"; fi; }
-nocheck(){ if printf '%s' "$3" | grep -qF -- "$2"; then bad "$1" "did not want '$2'"; else ok "$1"; fi; }
+check(){ if grep -qF -- "$2" <<<"$3"; then ok "$1"; else bad "$1" "wanted '$2' in: $(printf '%s' "$3" | tr '\n' '|' | tail -c 300)"; fi; }
+nocheck(){ if grep -qF -- "$2" <<<"$3"; then bad "$1" "did not want '$2'"; else ok "$1"; fi; }
 
 REPO="$(mktemp -d)"; HIVESMITH_HOME="$(mktemp -d)"; export HIVESMITH_HOME
 trap 'rm -rf "$REPO" "$HIVESMITH_HOME"' EXIT
@@ -307,12 +307,12 @@ HIVESMITH_HOME="$HIVESMITH_HOME" "$EMIT" --event stall --field feature=101 \
   --field stage=PLAN --field retry=plan-revise-rerun --dry-run >> "$ATTR" 2>/dev/null
 
 attr_out="$(python3 "$REPORT" --repo . --events "$ATTR" 2>&1)"
-if printf '%s' "$attr_out" | grep -qE '^ PLAN +[0-9]+ +1'; then
+if grep -qE '^ PLAN +[0-9]+ +1' <<<"$attr_out"; then
   ok test_stall_counted_under_its_own_stage
 else
   bad test_stall_counted_under_its_own_stage "PLAN row missing its stall: $(printf '%s' "$attr_out" | tr '\n' '|' | tail -c 200)"
 fi
-if printf '%s' "$attr_out" | grep -qE '^ REVIEW +[0-9]+ +[0-9]'; then
+if grep -qE '^ REVIEW +[0-9]+ +[0-9]' <<<"$attr_out"; then
   bad test_stall_not_double_counted_under_review "a PLAN stall was also counted under REVIEW"
 else
   ok test_stall_not_double_counted_under_review
@@ -324,7 +324,7 @@ BROKEN="$(mktemp -d)"
 cd "$BROKEN" || exit 1
 out="$(python3 "$REPORT" --repo . --events "$ATTR" 2>&1)"; rc=$?
 cd "$REPO" || exit 1
-if printf '%s' "$out" | grep -q "RESULT: PASS" && [ $rc -eq 0 ]; then
+if grep -q "RESULT: PASS" <<<"$out" && [ $rc -eq 0 ]; then
   bad test_regressions_failure_is_not_swallowed "reported PASS with a non-repo target"
 else
   ok test_regressions_failure_is_not_swallowed
@@ -333,7 +333,7 @@ rm -rf "$BROKEN"
 
 # A missing local stream must degrade, not crash.
 out="$(python3 "$REPORT" --repo . --events "$HIVESMITH_HOME/nope.jsonl" 2>&1)"; rc=$?
-if [ $rc -eq 0 ] && printf '%s' "$out" | grep -q "no events at"; then
+if [ $rc -eq 0 ] && grep -q "no events at" <<<"$out"; then
   ok test_missing_event_stream_degrades
 else
   bad test_missing_event_stream_degrades "exit $rc: $out"

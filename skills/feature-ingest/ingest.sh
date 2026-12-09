@@ -30,7 +30,7 @@ list_uningest() {
   ingested=$(ingested_issues)
 
   gh issue list --state open --json number,title --jq '.[] | "\(.number)\t\(.title)"' | while IFS=$'\t' read -r num title; do
-    if ! echo "$ingested" | grep -qx "$num"; then
+    if ! grep -qx "$num" <<<"$ingested"; then
       printf "  #%-4s %s\n" "$num" "$title"
     fi
   done
