@@ -231,7 +231,7 @@ classify() { # nnn
         fi
         return
     fi
-    if printf '%s\n' "$plan" | grep -q '^## Pending decision[[:space:]]*$'; then
+    if grep -q '^## Pending decision[[:space:]]*$' <<<"$plan"; then
         local stop ask
         stop="$(printf '%s\n' "$plan" | section 'Pending decision' | sed -n 's/^- \*\*stop:\*\* *//p' | sed -n 1p)"
         ask="$(printf '%s\n' "$plan" | section 'Pending decision' | sed -n 's/^- \*\*ask:\*\* *//p' | sed -n 1p)"
@@ -280,7 +280,7 @@ overlap_check() { # nnn -> sets OVERLAP_HIT to "path (with NNN)" lines
         [ -n "$theirs" ] || continue
         while IFS= read -r p; do
             [ -n "$p" ] || continue
-            if printf '%s\n' "$theirs" | grep -qxF "$p"; then OVERLAP_HIT="$OVERLAP_HIT$p (with $other)
+            if grep -qxF "$p" <<<"$theirs"; then OVERLAP_HIT="$OVERLAP_HIT$p (with $other)
 "; fi
         done <<EOF
 $mine
@@ -315,7 +315,7 @@ EOF
             if [ "$C_STATE" = merged ]; then
                 via=operator
                 prn="${C_PR#\#}"
-                if [ -n "$prn" ] && [ "$prn" != - ] && gh pr view "$prn" --json comments --jq '.comments[].body' 2>/dev/null | grep -q 'Auto-merged under docs/decisions/'; then via=record; fi
+                if [ -n "$prn" ] && [ "$prn" != - ]; then case "$(gh pr view "$prn" --json comments --jq '.comments[].body' 2>/dev/null)" in *'Auto-merged under docs/decisions/'*) via=record ;; esac; fi
                 put_row "$nnn" "$(col "$r" 2)" merged "$(col "$r" 4)" "$(col "$r" 5)" merged "$NOW" "$via"
                 echo "DRIFT: merged $nnn via=$via"; metric drift "feature=$nnn" reason=merged; drift=$((drift+1))
                 C_DETAIL="via=$via"
@@ -410,6 +410,8 @@ dispatch)
     answered=0; slug=""
     while [ $# -gt 0 ]; do case "$1" in --answered) answered=1 ;; --slug) slug="${2:-}"; shift ;; *) die usage "unknown flag $1" 2 ;; esac; shift; done
     gh_probe
+    # A finished or awaiting-merge stream only shows through gh; never dispatch blind.
+    [ "$GH_STATE" = online ] || die gh-offline "feature=$nnn (gh unavailable; run gh auth status)"
     classify "$nnn"
     case "$C_STATE" in
         merged|closed|done) die finished "feature=$nnn state=$C_STATE" ;;

@@ -407,6 +407,7 @@ Disposition: presented to the operator via plan-html and approved on the first p
 <Append-only. One entry per `/review-loop` iteration so a fresh harness run can pick up where the previous one left off without rereading PR comments. Keep entries one line each.>
 
 - **<date> iter <N>** — verdict: <APPROVE|COMMENT|REQUEST_CHANGES>; mergeable: <MERGEABLE|CONFLICTING|UNKNOWN>; findings_hash: <hex|empty>; threads_open: <n>; action: <stop|autofix+push|autofix+push (conflict)|escalated:<reason>>; head_sha: <short-sha>.
+- **2026-12-09 iter 1** — verdict: COMMENT; mergeable: MERGEABLE; findings_hash: b7e28c9261866b99bbef1b14b7a37507b016ccb252ef2591c253765ca940418f; threads_open: 0; action: escalated:ci-check-failed; head_sha: 64c4320.
 
 ## Gate verdict
 

@@ -149,7 +149,7 @@ case "$TOOL" in
         # the drift signal. Upgrade path: a real shell parser if the metric shows misses matter.
         # Strip harmless redirects (to /dev/null, fd duplication) first.
         c="$(printf '%s' "$BASHCMD" | sed -E 's#[0-9]*>>?[[:space:]]*/dev/null##g; s#[0-9]*>&[0-9]##g')"
-        if printf '%s' "$c" | grep -Eq '(^|[^<>0-9])>>?[[:space:]]*[^[:space:]&]|(^|[;&|[:space:]])(tee|cp|mv|rm|mkdir|touch)[[:space:]]|sed[[:space:]]+(-[a-zA-Z]*i|--in-place)|git[[:space:]]+(commit|add|apply|am|checkout[[:space:]]+--|restore)'; then
+        if grep -Eq '(^|[^<>0-9])>>?[[:space:]]*[^[:space:]&]|(^|[;&|[:space:]])(tee|cp|mv|rm|mkdir|touch)[[:space:]]|sed[[:space:]]+(-[a-zA-Z]*i|--in-place)|git[[:space:]]+(commit|add|apply|am|checkout[[:space:]]+--|restore)' <<<"$c"; then
             write=1
         fi
         ;;

@@ -24,8 +24,8 @@ HOOK="$REPO/scripts/coordinator/hook.sh"
 
 PASS=0; FAIL=0; FAILED_TESTS=""
 assert_eq() { if [ "$1" = "$2" ]; then return 0; fi; printf '  ASSERT FAIL: expected [%s], got [%s]\n' "$2" "$1" >&2; return 1; }
-assert_contains() { if printf '%s' "$1" | grep -qF -- "$2"; then return 0; fi; printf '  ASSERT FAIL: output did not contain [%s]\n%s\n' "$2" "$1" >&2; return 1; }
-assert_lacks() { if ! printf '%s' "$1" | grep -qF -- "$2"; then return 0; fi; printf '  ASSERT FAIL: output unexpectedly contained [%s]\n%s\n' "$2" "$1" >&2; return 1; }
+assert_contains() { if grep -qF -- "$2" <<<"$1"; then return 0; fi; printf '  ASSERT FAIL: output did not contain [%s]\n%s\n' "$2" "$1" >&2; return 1; }
+assert_lacks() { if ! grep -qF -- "$2" <<<"$1"; then return 0; fi; printf '  ASSERT FAIL: output unexpectedly contained [%s]\n%s\n' "$2" "$1" >&2; return 1; }
 
 run_test() {
     local name="$1"; shift
@@ -233,6 +233,13 @@ test_dispatch_refuses_overlapping_plan_files() {
 test_dispatch_refuses_finished_stream() {
     setup; stream 080 DONE; pr 180 MERGED feature/80-feat-080 "$(git rev-parse feature/80-feat-080)"
     assert_contains "$(coord dispatch 080)" "RESULT: FAIL reason=finished"
+}
+
+test_dispatch_refuses_when_gh_offline() {
+    setup; stream 082 DONE; pr 182 MERGED feature/82-feat-082 "$(git rev-parse feature/82-feat-082)"
+    out="$(GH_STUB_AUTH=1 coord dispatch 082)"
+    assert_contains "$out" "RESULT: FAIL reason=gh-offline" || return 1
+    assert_eq "$(awk -F'\t' '$1=="082"' "$TSV" | wc -l | tr -d ' ')" 0
 }
 
 test_dispatch_parked_needs_answer() {
