@@ -38,9 +38,12 @@ run_test() {
 # ---------- fixtures ----------
 OLD=202001010000      # touch -t stamp, far older than any stall window
 OLD_EPOCH=1577836800
+cleanup_fixtures() { local d; for d in ${CLEAN_DIRS:-}; do chmod -R u+w "$d" 2>/dev/null; rm -rf "$d"; done; }
 setup() {
     T="$(mktemp -d "${TMPDIR:-/tmp}/coord.XXXXXX")"
-    trap 'chmod -R u+w "$T" 2>/dev/null; rm -rf "$T"' EXIT
+    # A test may call setup twice; clean up every fixture it made, not just the last.
+    CLEAN_DIRS="${CLEAN_DIRS:-} $T"
+    trap cleanup_fixtures EXIT
     O="$T/origin.git"; C="$T/clone"
     git init -q --bare -b main "$O"
     git init -q -b main "$C"
@@ -209,6 +212,15 @@ test_dispatch_registers_and_emits() {
     out="$(coord dispatch 60)"
     assert_contains "$out" "RESULT: PASS cmd=dispatch feature=060 branch=feature/60-feat-060" || return 1
     assert_contains "$(cat "$METRIC_LOG")" "action=dispatch --field feature=060"
+}
+
+test_dispatch_fails_loudly_when_metric_rejected() {
+    setup; add_spec_main 064 TRIAGE
+    printf '#!/bin/sh\nexit 64\n' > "$T/bin/metric"
+    out="$(coord dispatch 64)"; rc=$?
+    assert_contains "$out" "RESULT: FAIL reason=metric-rejected" || return 1
+    assert_lacks "$out" "RESULT: PASS" || return 1
+    assert_eq "$rc" 1
 }
 
 test_dispatch_refuses_over_cap() {
