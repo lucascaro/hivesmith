@@ -1,7 +1,7 @@
 ---
 name: review-loop
 description: Drive a PR through review → autofix → re-review until findings clear or escalation criteria hit
-argument-hint: "[pr-number] [--max-iterations N]"
+argument-hint: "[pr-number] [--max-iterations N] [--non-interactive]"
 allowed-tools: Read Glob Grep Bash Agent AskUserQuestion
 ---
 
@@ -17,6 +17,7 @@ Completeness is cheap when AI does the work. Keep iterating until findings actua
 
 ## Inputs
 
+- `--non-interactive` (set when `/feature-loop` runs with `--park`): pass `--non-interactive` to every autofix run in step 1's worker prompt, so autofix applies SAFE fixes without asking and turns risky ones into `escalate_reason`. That escalates the loop like any other escalation, and nothing ever waits on a prompt no one can see.
 - `$ARGUMENTS` first token: PR number. If omitted, detect from the current branch (`gh pr view --json number -q .number`). If neither resolves, stop and tell the user to pass a PR number.
 - `--max-iterations N` (default 5): hard stop on iteration count.
 
@@ -53,9 +54,15 @@ Each iteration runs in a **fresh sub-agent when the host provides an agent/subag
 
 ```bash
 RUN_START=$(date +%s)
-python3 - "$PR" "$(basename "$(git rev-parse --show-toplevel)")" "$RUN_START" <<'EOF'
+python3 - "$PR" "$(git rev-parse --path-format=absolute --git-common-dir)" "$RUN_START" <<'EOF'
 import datetime, json, os, sys
-pr, project, start = int(sys.argv[1]), sys.argv[2], int(sys.argv[3])
+pr, common, start = int(sys.argv[1]), sys.argv[2], int(sys.argv[3])
+# Same derivation as hs-metric: the repository's name, shared by every worktree.
+if common.endswith("/.git"):
+    project = os.path.basename(os.path.dirname(common))
+else:
+    project = os.path.basename(common)
+    project = project[:-4] if project.endswith(".git") else project
 path = os.path.join(os.environ.get("HIVESMITH_HOME", os.path.expanduser("~/.hivesmith")),
                     "telemetry", "pipeline-events.jsonl")
 last = None
@@ -77,10 +84,9 @@ if last and last.get("action") == "escalated":
 EOF
 ```
 
-Its output (empty, or a number of seconds) is `escalation_wait_s` for **iteration 1's** event only. `project` is the worktree basename, exactly what `hs-metric` records, so the join only works within the same worktree.
+Its output (empty, or a number of seconds) is `escalation_wait_s` for **iteration 1's** event only. `project` is the repository name derived from the common git dir, exactly what `hs-metric` records, so a resume from any worktree of the same repository joins.
 
 Known ceilings:
-- A resume from a different worktree records nothing.
 - Only escalations the **worker** raised (via `escalate_reason`) leave an `action=escalated` row. Max-iterations, loop-guard and malformed-envelope escalations (§3, §2 steps 2–3) don't, so their waits aren't recorded. Adding a row for them would change ledger outcomes, which this measurement must not do.
 
 For iteration `i` from 1 to `--max-iterations`:

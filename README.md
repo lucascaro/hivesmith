@@ -15,6 +15,7 @@ Most AI coding agents have no persistent memory of what's being worked on and no
 - **PR convergence** — `/review-loop` drives any PR through review → autofix → re-review until findings clear or escalation criteria hit. `feature-implement` calls it after opening the PR; you can also run it on hand-authored PRs.
 - **Recurring sweeps** — `/doc-garden` watches `docs/` for staleness and opens scoped fix-up PRs; `/gc-sweep` reads `golden-principles.md`, finds deviations in the codebase, and opens small refactor PRs; `/code-garden` runs a daily one-category code-hygiene sweep and opens at most one small PR per run.
 - **A cross-project second brain** — `~/.hivesmith/brain/` is a git-tracked, scope-tagged store of durable lessons (gotchas, conventions, decisions) that hivesmith skills accumulate across every project. Read at the start of `feature-new` / `feature-triage` / `feature-research` / `feature-plan` / `feature-implement` / `review-pr`; appended at convergence by `feature-implement` / `review-pr` / `review-loop`. Each read is best-effort and skipped when the same entries are already in context from an earlier step in the run. Promotion across projects is gated by `/brain-promote`; tidying happens via `/brain-garden`.
+- **A coordinator for parallel features** — `/coordinator` dispatches one worker per feature, and each runs `/feature-loop --park` in its own worktree. Workers never wait on a prompt: at every approval stop they commit the pending decision to their branch and end. The coordinator batches those decisions for you, and dispatches each worker again with your answer. State lives on the feature branches and in `gh`, reconciled by a tested script, so the coordinator survives compaction and restarts. Concurrency is capped, and two plans that touch the same files never run together.
 - **An inbound PR queue** — `/pr-queue` is the maintainer-side counterpart to the feature pipeline. It orders the open PRs by dependency and readiness, triages each one read-only (premise first: is the bug real and can it even occur here), explains it in terms of what a user would notice, and gates every action on your decision. A fork or a protected branch is reviewed read-only; only a branch you can push to may go through `/review-loop`.
 - **A size-adaptive PR review** — `/review-pr` reviews the diff against four dimensions (correctness, safety, security, performance/UX/consistency) and then investigates what the diff reaches outside itself. It runs as one linear pass on an ordinary PR and uses parallel agents on a large one when the host provides them; otherwise it runs inline and reports that fan-out was unavailable.
 - **A release workflow** — changelog, version bump, and release script scaffolded once and invocable from any supported agent.
@@ -39,6 +40,7 @@ The table below uses bare slash commands for hosts that support them (such as Cl
 | `/feature-plan-handoff [# \| slug]` | Gate a plan for readiness and print copy-pasteable pickup instructions for a fresh agent in any harness or worktree |
 | `/feature-implement [#]` | Code, test, commit, open a PR, drive convergence via `/review-loop` |
 | `/feature-new [description]` | Create a GitHub issue then run ingest + triage |
+| `/coordinator [# ... \| description]` | Run this session as the coordinator over several features at once. It reconciles in-flight work from git and gh, puts every decision waiting on you first, and dispatches one parked-mode `/feature-loop` worker per feature into its own worktree. It never merges, releases or deletes on its own. `hs-coordinator hook install` (Claude Code only) measures any file edit the coordinator makes |
 | `/feature-loop [# \| description]` | Drive one feature autonomously to a merge-ready PR — clarifying questions, then one plan approval and one merge stop (an accepted decision record can stand in for either) |
 | `/plan-html <task>` | Render a plan as self-contained HTML with per-section feedback textareas + ✓ Approve button, backed by a localhost feedback server. Used by `feature-loop` at its plan stop by default; set `HIVESMITH_PLAN_HTML=0` to opt out. |
 
@@ -93,7 +95,7 @@ One-time scaffolding copied into your project by `/hivesmith-init`:
 
 - Pipeline skills propose records automatically when a plan, gate or brainstorm sets direction. Per-feature choices stay in the exec plan.
 - Triage, plan review, brainstorm and `/feature-loop` read the accepted records and cite any conflict as `conflicts with docs/decisions/<YYYYMMDD>-<slug>.md`.
-- Only the operator accepts or supersedes a record.
+- Only the operator accepts or supersedes a record, by answering **Accept** when an agent offers it in chat. No CLI is needed.
 - When you correct an agent, it proposes a record in the same session. If the mistake is a code pattern, the record carries a `forbid:` regex and `paths:`, and once you accept it, `hs-decision check` fails whenever the mistake comes back. `check` runs through `/feature-implement`'s build/test list and `/doc-garden`. It doesn't run in your CI unless you add it there.
 - `/doc-garden` reports record drift and opens one PR pruning stale proposals and superseded records.
 - An accepted record can stand in for the plan stop or the merge stop, and only through `hs-decision authorize`, which `/feature-loop` runs before each stop. A record opts in with `authorizes: plan` and/or `merge`.
@@ -206,7 +208,7 @@ Runs `git pull --ff-only` in the clone, then re-runs itself from the freshly pul
 
 ### Upgrade check
 
-You rarely need to run that by hand. A few front-door skills — `/brainstorm`, `/branch-sweep`, `/feature-loop`, `/feature-next`, `/pr-queue` and `/review-pr` — start by running `~/.hivesmith/bin/hs-upgrade-check`. When the clone is behind its upstream, the skill asks before doing anything else:
+You rarely need to run that by hand. A few front-door skills — `/brainstorm`, `/branch-sweep`, `/coordinator`, `/feature-loop`, `/feature-next`, `/pr-queue` and `/review-pr` — start by running `~/.hivesmith/bin/hs-upgrade-check`. When the clone is behind its upstream, the skill asks before doing anything else:
 
 - **Upgrade now** — runs `install.sh --update`, then stops so you can reload or restart the session and invoke the skill again on the new version.
 - **Ask me later** — no more prompts until tomorrow.

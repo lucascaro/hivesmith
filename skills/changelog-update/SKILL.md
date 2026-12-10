@@ -18,8 +18,8 @@ Add a per-PR changeset file under `.changesets/` for the current change. Use thi
 2. **Determine the entry details.**
    - If `$ARGUMENTS` provides a category and description, use them.
    - Otherwise, inspect the current working tree (`git diff main...HEAD` or staged diff) and infer:
-     - **Category (`type:`)** — one of `added`, `changed`, `deprecated`, `removed`, `fixed`, `security`. Ask the user if ambiguous.
-     - **Bump (`bump:`)** — `major` / `minor` / `patch` / `none`. Default: `patch` for `fixed` / `security` / `deprecated`; `minor` for `added` / `changed`; `major` for `removed` or any breaking change. Ask if uncertain.
+     - **Category (`type:`)** — one of `added`, `changed`, `deprecated`, `removed`, `fixed`, `security`. Ask the user if ambiguous; inside a `/feature-loop --park` run, which cannot ask, take the best guess and say so in the PR body.
+     - **Bump (`bump:`)** — `major` / `minor` / `patch` / `none`. Default: `patch` for `fixed` / `security` / `deprecated`; `minor` for `added` / `changed`; `major` for `removed` or any breaking change. Ask if uncertain (in park mode, take the default and say so in the PR body).
      - **Description** — one bold headline sentence ("**Add X.**") plus optional body bullets. Imperative, user-facing.
      - **Issue reference** — if a GitHub issue exists, record it in the `issue:` frontmatter field. If a PR is open, record it in `pr:`.
 

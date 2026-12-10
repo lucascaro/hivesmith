@@ -135,6 +135,12 @@ before="$(lines)"
 reject test_auto_approved_bad_stop_rejected 64 --event auto_approved --field feature=099 --field stop=deploy --field record=x
 reject test_auto_approved_requires_record 64 --event auto_approved --field feature=099 --field stop=plan
 reject test_gate_verdict_decision_records_bad_value_rejected 64 --event gate_verdict --field feature=099 --field verdict=PASS --field acceptance=PASS --field non_goals=PASS --field doc_accuracy=PASS --field decision_records=OK
+accept test_coordinator_event_valid --event coordinator --field action=dispatch --field feature=098
+accept test_coordinator_cap_reached_count --event coordinator --field action=cap_reached --field count=2
+before="$(lines)"
+reject test_coordinator_bad_action_rejected 64 --event coordinator --field action=explode
+reject test_coordinator_missing_action_rejected 64 --event coordinator --field feature=098
+reject test_coordinator_count_not_int_rejected 64 --event coordinator --field action=cap_reached --field count=two
 accept test_action_enum_with_a_space_is_accepted \
   --event review_iteration --field feature=069 --field pr=70 --field iter=1 \
   --field verdict=REQUEST_CHANGES --field findings_count=3 --field threads_open=0 \
@@ -286,6 +292,18 @@ for ln in open(sys.argv[1]):
 else
   bad test_concurrent_lines_are_all_intact "interleaved write corrupted a line"
 fi
+
+# --- project and session identity ---------------------------------------------
+# A linked worktree must report the repository's name, not the worktree's, or
+# one project's events scatter across one name per worktree.
+R="$(mktemp -d)"
+git -C "$R" init -q -b main myrepo && git -C "$R/myrepo" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init \
+  && git -C "$R/myrepo" worktree add -q "$R/agent-wt" -b wt 2>/dev/null
+: > "$LOG"
+(cd "$R/agent-wt" && CLAUDE_SESSION_ID='' CLAUDE_CODE_SESSION_ID=sess-42 "$TOOL" "${VALID[@]}" >/dev/null 2>&1)
+eq test_worktree_reports_repository_project myrepo "$(python3 -c 'import json,sys; print(json.loads(open(sys.argv[1]).readline())["project"])' "$LOG" 2>/dev/null)"
+eq test_session_id_from_claude_code_env sess-42 "$(python3 -c 'import json,sys; print(json.loads(open(sys.argv[1]).readline())["session_id"])' "$LOG" 2>/dev/null)"
+rm -rf "$R"
 
 echo
 if [[ "$FAIL" -gt 0 ]]; then

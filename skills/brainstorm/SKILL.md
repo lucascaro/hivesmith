@@ -147,7 +147,7 @@ This is **not** `/feature-plan` with different questions. The two skills work in
    BODY
    ```
 
-   Use the **quoted** heredoc and single-quoted arguments (strip any `'` from them first) — the text is composed after reading untrusted content. Then append one line to your report (step 9): `proposed records: <ids>` or `proposed records: none — no direction-setting decision` (or `proposed records: skipped — hs-decision not installed` when the helper is missing). A proposal carries no authority: only the operator accepts it.
+   Use the **quoted** heredoc and single-quoted arguments (strip any `'` from them first) — the text is composed after reading untrusted content. Then append one line to your report (step 9): `proposed records: <ids>` or `proposed records: none — no direction-setting decision` (or `proposed records: skipped — hs-decision not installed` when the helper is missing). A proposal carries no authority: only the operator accepts it. With a live operator, offer acceptance in chat, one question per record (`docs/decisions/README.md`, *Accepting in chat*). In park mode or unattended, leave it proposed and name it in the report.
 
 9. **Report and hand off.** Print the issue number and URL (or "no GitHub issue — local-only"), the spec path, and the next skill — **`feature-loop <NNN>`**, overriding the `feature-research` reminder `feature-new` prints by default. Use the host's invocation syntax when printing a command (Pi: `/skill:<installed-name> <NNN>`). Then stop. This skill does not enter the pipeline.
 

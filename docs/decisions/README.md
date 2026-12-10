@@ -20,6 +20,14 @@ A record is a repo-wide decision that future plans, issues and ideas are judged 
 
 An agent never accepts or supersedes a record on its own. It does so only when the operator has explicitly answered that request in the current session.
 
+### Accepting in chat
+
+The operator never needs the CLI to accept a record. When an agent proposes a record in a session with a live operator, it offers acceptance in that session, as one question per record. The question shows the record's title and decision, and anything it authorizes (`authorizes:`, `plan_paths:`) or forbids (`forbid:`, `paths:`). The answers are exactly **Accept** and **Leave proposed**. Only on **Accept** does the agent run `hs-decision accept <slug>`. It then commits the change and pushes it to the branch the record lives on, and reports the commit.
+
+- A worker with no live operator (`feature-loop --park`, a cron run, a subagent) never asks and never accepts: it leaves the record proposed and names it in its report. The session that talks to the operator offers it later.
+- A record only takes effect from origin's default branch. One accepted on a feature branch is in force once that branch merges.
+- Superseding works the same way. The question names both records.
+
 ## How agents use records
 
 - Pipeline skills draft proposals automatically for direction-setting decisions: a convention, an alternative rejected for reasons that outlive one feature, or a boundary. Per-feature choices stay in the exec plan.

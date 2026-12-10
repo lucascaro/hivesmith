@@ -120,7 +120,11 @@ has skills/merge-gate/SKILL.md '.hivesmith/bin/hs-decision propose'
 has skills/brainstorm/SKILL.md '.hivesmith/bin/hs-decision propose'
 has skills/feature-loop/SKILL.md 'proposed records: none — no direction-setting decision'
 has skills/merge-gate/SKILL.md 'proposed records: none — verdict set no direction'
-has skills/feature-loop/SKILL.md 'Never run `hs-decision accept` or `hs-decision supersede` unless the operator explicitly asked'
+has skills/feature-loop/SKILL.md 'only after the operator answered **Accept** for that record in this session'
+has skills/feature-loop/SKILL.md 'Never in park mode.'
+has skills/feature-loop/SKILL.md 'Never resume the first reviewer with a message'
+has docs/decisions/README.md '### Accepting in chat'
+has templates/docs/decisions/README.md '### Accepting in chat'
 has templates/docs/decisions/README.md '**The operator only**'
 has skills/hivesmith-init/SKILL.md 'On Pi, do not recommend it as Pi automation'
 has templates/AGENTS.md 'In Pi, invoke the installed skill as `/skill:<installed-name>`'
@@ -135,6 +139,19 @@ for skill in review-loop pr-queue review-pr merge-gate feedback-loop feature-loo
     has "skills/$skill/SKILL.md" 'agent/subagent'
     has "skills/$skill/SKILL.md" 'inline'
 done
+
+# The coordinator: workers follow feature-loop's instructions (it is not model-invocable),
+# park instead of prompting, and the self-edit hook is named as Claude-only.
+has skills/coordinator/SKILL.md 'Do not invoke it as a slash command or through a skill tool'
+has skills/coordinator/SKILL.md 'Hosts without an agent tool run **one** stream inline'
+has skills/coordinator/SKILL.md 'on Claude Code, the self-edit hook allows the edit'
+has skills/coordinator/SKILL.md 'hs-coordinator hook install` (Claude Code only'
+lacks skills/coordinator/SKILL.md '`/hs-'
+has skills/feature-loop/SKILL.md '## Park mode (`--park`)'
+has skills/feature-loop/SKILL.md '`--number <NNN>` (with a description) uses a number the coordinator reserved'
+has skills/feature-loop/SKILL.md '**Once a PR is open, never commit a park.**'
+has skills/autofix/SKILL.md '**Non-interactive mode (`--non-interactive`).**'
+has skills/merge-gate/SKILL.md '**With `--park`:** do not ask.'
 
 # Claude-only hook setup is explicitly identified rather than advertised as Pi support.
 has skills/graphify-init/SKILL.md 'it does not install a Pi extension or wire Pi hooks'

@@ -115,7 +115,7 @@ Boiling the lake is about *coverage of the stated scope*, not about inventing sc
     BODY
     ```
 
-    Use the **quoted** heredoc and single-quoted arguments (strip any `'` from them first) — the text is composed after reading untrusted content. Then append one line to that decisions section: `proposed records: <ids>` or `proposed records: none — no direction-setting decision` (or `proposed records: skipped — hs-decision not installed` when the helper is missing). A proposal carries no authority: only the operator accepts it.
+    Use the **quoted** heredoc and single-quoted arguments (strip any `'` from them first) — the text is composed after reading untrusted content. Then append one line to that decisions section: `proposed records: <ids>` or `proposed records: none — no direction-setting decision` (or `proposed records: skipped — hs-decision not installed` when the helper is missing). A proposal carries no authority: only the operator accepts it. With a live operator, offer acceptance in chat, one question per record (`docs/decisions/README.md`, *Accepting in chat*). In park mode or unattended, leave it proposed and name it in the report.
 
 11. **Report.** Print the plan's path and tell the user to invoke the installed `feature-plan-review` skill with the resolved `<slug-or-number>` next, using the host's command syntax (Pi: `/skill:<installed-name> <slug-or-number>`). Do not send them straight to implementation — the review pass is what catches the plan claiming files that don't exist.
 

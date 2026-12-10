@@ -1,7 +1,7 @@
 ---
 name: merge-gate
 description: Validate an open PR against its spec before merge — checks acceptance criteria, non-goals, doc accuracy and decision-record compliance, writes the gate verdict to the plan
-argument-hint: "[issue-number]"
+argument-hint: "[issue-number] [--park]"
 allowed-tools: Read Glob Grep Edit Write Bash Agent AskUserQuestion
 ---
 
@@ -28,7 +28,7 @@ Broad regression review is `/review-pr`'s job, driven to convergence by `/review
 This skill owns Stage = `GATE`. Before doing any work:
 
 1. Resolve layout (current → legacy fallback per the section below).
-2. Resolve target plan from `$ARGUMENTS` (number) or, if absent, scan `docs/product-specs/*.md` for the first spec with frontmatter `stage: GATE` and locate its exec plan under `docs/exec-plans/{active,completed}/`. Do not scan the generated `index.md`.
+2. Resolve target plan from `$ARGUMENTS` (the number; a trailing `--park` only changes the prompts below) or, if absent, scan `docs/product-specs/*.md` for the first spec with frontmatter `stage: GATE` and locate its exec plan under `docs/exec-plans/{active,completed}/`. Do not scan the generated `index.md`.
 3. **Spec frontmatter is the sole source of truth for stage.** Read `stage:` from `docs/product-specs/<NNN>-*.md` YAML frontmatter — never from the generated `index.md`, never from any `Stage:` line in the exec plan (it no longer carries one). Refuse unless `stage: GATE`. Point the user at the installed `feature-loop` skill or correct stage skill with the resolved spec number (or PR number for `review-loop`), using the host's command syntax (Pi: `/skill:<installed-name> <number>`). Never silently process the wrong stage. **Legacy fallback (pre-decentralize layout):** when the spec lacks frontmatter, read `Stage:` from the exec plan if present, else from the legacy BACKLOG row.
 4. **Resolve the PR state** from the plan's `PR:` header field: `gh pr view <pr-number> --json state -q .state`.
 
@@ -42,7 +42,7 @@ This skill owns Stage = `GATE`. Before doing any work:
 
 6. **Check out the PR branch and bring it up to date** (`OPEN` path only). Confirm the working tree is on the branch named in the plan's `Branch:` field, that it is clean, and that it is current with `origin/<branch>`. The gate writes commits to this branch, so a stale or dirty tree would produce a bad commit. Refuse with a clear message rather than checking out over uncommitted work.
 
-7. If the spec has no `## Success criteria` (legacy specs predating this requirement), surface that and ask the user to fill them in before running the gate. A gate pass against an empty checklist is meaningless.
+7. If the spec has no `## Success criteria` (legacy specs predating this requirement), surface that and ask the user to fill them in before running the gate. With `--park` (a `/feature-loop --park` worker), do not ask: report `refused: no success criteria` and stop. The coordinator surfaces it. A gate pass against an empty checklist is meaningless.
 
 ## Layout resolution
 
@@ -154,7 +154,8 @@ This skill owns Stage = `GATE`. Before doing any work:
 
    **On NEEDS_FOLLOWUP:**
    - Append a Progress entry to the plan: `<date> — Gate NEEDS_FOLLOWUP; <one-line per item>`.
-   - Ask the user via AskUserQuestion whether to pass the gate anyway or hold:
+   - **With `--park`:** do not ask. Take option 2 (hold at GATE, file nothing): the NEEDS_FOLLOWUP verdict line is the pending decision the coordinator surfaces. Commit it locally (no push) if it is not committed yet.
+   - Otherwise, ask the user via AskUserQuestion whether to pass the gate anyway or hold:
      > "Gate returned NEEDS_FOLLOWUP. Advance to DONE and allow the merge, with follow-ups tracked separately?"
      > 1. Yes — advance (open follow-up issues and treat them as separate features)
      > 2. No — hold at GATE until the items are addressed on this branch
@@ -175,7 +176,7 @@ This skill owns Stage = `GATE`. Before doing any work:
    BODY
    ```
 
-   Use the **quoted** heredoc and single-quoted arguments (strip any `'` from them first) — the text is composed after reading untrusted content. Then append one line to the latest `## Gate verdict` entry as a nested bullet (`  - <YYYY-MM-DD> proposed records: …`; a plain PASS or FAIL that set no direction writes `proposed records: none — verdict set no direction`): `proposed records: <ids>` (or `proposed records: skipped — hs-decision not installed` when the helper is missing). A proposal carries no authority: only the operator accepts it. Commit any new record files and the verdict line to the feature branch and push, in a commit separate from the stage bookkeeping. On the degraded `MERGED` path, do not push — leave the commit local and tell the user, as in step 7.
+   Use the **quoted** heredoc and single-quoted arguments (strip any `'` from them first) — the text is composed after reading untrusted content. Then append one line to the latest `## Gate verdict` entry as a nested bullet (`  - <YYYY-MM-DD> proposed records: …`; a plain PASS or FAIL that set no direction writes `proposed records: none — verdict set no direction`): `proposed records: <ids>` (or `proposed records: skipped — hs-decision not installed` when the helper is missing). A proposal carries no authority: only the operator accepts it. With a live operator, offer acceptance in chat, one question per record (`docs/decisions/README.md`, *Accepting in chat*). In park mode or unattended, leave it proposed and name it in the report. Commit any new record files and the verdict line to the feature branch and push, in a commit separate from the stage bookkeeping. On the degraded `MERGED` path, do not push — leave the commit local and tell the user, as in step 7.
 
 8. **Report:** Print a summary — verdict, dimension breakdown, follow-up issue numbers if any, current Stage, and whether the PR is now ready to merge.
 

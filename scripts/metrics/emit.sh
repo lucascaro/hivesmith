@@ -71,8 +71,14 @@ HOME_DIR="${HIVESMITH_HOME:-$HOME/.hivesmith}"
 LOG_DIR="$HOME_DIR/telemetry"
 LOG="$LOG_DIR/pipeline-events.jsonl"
 
-PROJECT=$(git rev-parse --show-toplevel 2>/dev/null) || PROJECT=""
-if [[ -n "$PROJECT" ]]; then PROJECT=$(basename "$PROJECT"); else PROJECT=$(basename "$PWD"); fi
+# The project is the repository, not the checkout: a linked worktree's
+# toplevel is named after the worktree (agent-a5634…, .worktrees/humble-wave),
+# which would split one project's events across many names. The common git
+# dir is shared by every worktree; its parent names the repository.
+PROJECT=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || PROJECT=""
+if [[ "$PROJECT" == */.git ]]; then PROJECT=$(basename "$(dirname "$PROJECT")")
+elif [[ -n "$PROJECT" ]]; then PROJECT=$(basename "$PROJECT" .git)
+else PROJECT=$(basename "$PWD"); fi
 
 HS_EVENT="$EVENT" \
 HS_LOG="$LOG" \
@@ -82,7 +88,7 @@ HS_DRY_RUN="$DRY_RUN" \
 HS_BACKFILLED="$BACKFILLED" \
 HS_BACKFILL_SOURCE="$BACKFILL_SOURCE" \
 HS_SKILL="${HIVESMITH_SKILL:-}" \
-HS_SESSION="${CLAUDE_SESSION_ID:-}" \
+HS_SESSION="${CLAUDE_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}" \
 python3 - "${FIELDS[@]+"${FIELDS[@]}"}" <<'PY'
 import datetime, difflib, json, os, sys
 
@@ -129,6 +135,10 @@ SCHEMA = {
                          {"real_lines", "reported_lines", "mechanical",
                           "ci_class", "base_behind", "is_fork"}),
     "pr_landed":        ({"pr", "disposition"}, {"hold_reason", "sha", "autofix"}),
+    # The coordinator (#98): one event, `action` says what happened. `feature`
+    # is optional because drift and self_edit are not always about one stream.
+    # `count` carries the in-flight count on cap_reached.
+    "coordinator":      ({"action"}, {"feature", "reason", "count"}),
 }
 
 STAGES = {"TRIAGE", "RESEARCH", "PLAN", "IMPLEMENT", "REVIEW", "GATE", "DONE"}
@@ -177,6 +187,8 @@ ENUM = {
     # dependents from the run without any outward-facing write.
     ("pr_landed", "disposition"):    {"merged", "enqueued", "held", "closed",
                                       "skipped"},
+    ("coordinator", "action"):       {"dispatch", "park", "resume", "stall", "drift",
+                                      "cap_reached", "overlap_blocked", "self_edit"},
 }
 
 INT = {"seq", "confidence", "must_fix_count", "applied_count", "round", "rounds",
@@ -186,7 +198,7 @@ INT = {"seq", "confidence", "must_fix_count", "applied_count", "round", "rounds"
        "real_lines", "reported_lines", "base_behind",
        "review_s", "autofix_s", "ci_wait_s", "escalation_wait_s", "worker_tokens",
        "origin_in_fix", "origin_near_fix", "origin_carried", "origin_new",
-       "risky_with_test", "risky_without_test"}
+       "risky_with_test", "risky_without_test", "count"}
 
 NONNEG = (0, 10 ** 9)
 RANGE = {"confidence": (1, 10),
