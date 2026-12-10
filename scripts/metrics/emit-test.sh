@@ -293,6 +293,18 @@ else
   bad test_concurrent_lines_are_all_intact "interleaved write corrupted a line"
 fi
 
+# --- project and session identity ---------------------------------------------
+# A linked worktree must report the repository's name, not the worktree's, or
+# one project's events scatter across one name per worktree.
+R="$(mktemp -d)"
+git -C "$R" init -q -b main myrepo && git -C "$R/myrepo" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init \
+  && git -C "$R/myrepo" worktree add -q "$R/agent-wt" -b wt 2>/dev/null
+: > "$LOG"
+(cd "$R/agent-wt" && CLAUDE_SESSION_ID='' CLAUDE_CODE_SESSION_ID=sess-42 "$TOOL" "${VALID[@]}" >/dev/null 2>&1)
+eq test_worktree_reports_repository_project myrepo "$(python3 -c 'import json,sys; print(json.loads(open(sys.argv[1]).readline())["project"])' "$LOG" 2>/dev/null)"
+eq test_session_id_from_claude_code_env sess-42 "$(python3 -c 'import json,sys; print(json.loads(open(sys.argv[1]).readline())["session_id"])' "$LOG" 2>/dev/null)"
+rm -rf "$R"
+
 echo
 if [[ "$FAIL" -gt 0 ]]; then
   echo "RESULT: FAIL reason=checks-failed failed=$FAIL passed=$PASS"

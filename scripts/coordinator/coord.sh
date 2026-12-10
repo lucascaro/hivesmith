@@ -388,7 +388,13 @@ begin)
     else
         echo "session: no CLAUDE_CODE_SESSION_ID — self-edit rule unenforced on this host"
     fi
-    if ! bash "$HERE/hook.sh" --status --quiet >/dev/null 2>&1; then
+    # The hook may live in user settings or in this repository's project
+    # settings; either one is installed.
+    hooked=0; top="$(git rev-parse --show-toplevel)"
+    for st in "$HOME/.claude/settings.json" "$top/.claude/settings.json" "$top/.claude/settings.local.json"; do
+        [ -f "$st" ] && bash "$HERE/hook.sh" --status --quiet --settings "$st" >/dev/null 2>&1 && { hooked=1; break; }
+    done
+    if [ "$hooked" = 0 ]; then
         echo "hook: not installed — self-edit edits are not measured (install: hs-coordinator hook install)"
     fi
     reconcile

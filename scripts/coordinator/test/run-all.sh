@@ -465,6 +465,14 @@ test_hook_install_idempotent_status_uninstall() {
     bash "$HOOK" --status --settings "$s" >/dev/null; assert_eq "$?" 1
 }
 
+test_begin_finds_hook_in_project_settings() {
+    setup
+    assert_contains "$(CLAUDE_CODE_SESSION_ID=sess-1 coord begin)" "hook: not installed" || return 1
+    coord end >/dev/null
+    mkdir -p "$C/.claude" && bash "$HOOK" --install --settings "$C/.claude/settings.json" >/dev/null
+    assert_lacks "$(CLAUDE_CODE_SESSION_ID=sess-1 coord begin)" "hook: not installed"
+}
+
 TESTS="${*:-$(declare -F | awk '{print $3}' | grep '^test_')}"
 for t in $TESTS; do run_test "$t" "$t"; done
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"

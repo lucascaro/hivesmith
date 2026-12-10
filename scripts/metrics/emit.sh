@@ -71,8 +71,14 @@ HOME_DIR="${HIVESMITH_HOME:-$HOME/.hivesmith}"
 LOG_DIR="$HOME_DIR/telemetry"
 LOG="$LOG_DIR/pipeline-events.jsonl"
 
-PROJECT=$(git rev-parse --show-toplevel 2>/dev/null) || PROJECT=""
-if [[ -n "$PROJECT" ]]; then PROJECT=$(basename "$PROJECT"); else PROJECT=$(basename "$PWD"); fi
+# The project is the repository, not the checkout: a linked worktree's
+# toplevel is named after the worktree (agent-a5634…, .worktrees/humble-wave),
+# which would split one project's events across many names. The common git
+# dir is shared by every worktree; its parent names the repository.
+PROJECT=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || PROJECT=""
+if [[ "$PROJECT" == */.git ]]; then PROJECT=$(basename "$(dirname "$PROJECT")")
+elif [[ -n "$PROJECT" ]]; then PROJECT=$(basename "$PROJECT" .git)
+else PROJECT=$(basename "$PWD"); fi
 
 HS_EVENT="$EVENT" \
 HS_LOG="$LOG" \
@@ -82,7 +88,7 @@ HS_DRY_RUN="$DRY_RUN" \
 HS_BACKFILLED="$BACKFILLED" \
 HS_BACKFILL_SOURCE="$BACKFILL_SOURCE" \
 HS_SKILL="${HIVESMITH_SKILL:-}" \
-HS_SESSION="${CLAUDE_SESSION_ID:-}" \
+HS_SESSION="${CLAUDE_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}" \
 python3 - "${FIELDS[@]+"${FIELDS[@]}"}" <<'PY'
 import datetime, difflib, json, os, sys
 
