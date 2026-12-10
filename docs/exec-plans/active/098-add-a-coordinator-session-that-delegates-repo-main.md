@@ -423,6 +423,7 @@ Disposition: presented to the operator via plan-html and approved on the first p
 - **2026-12-10 iter 6** (run 2, iter 1) — verdict: APPROVE; mergeable: MERGEABLE; findings_hash: empty; threads_open: 0; action: stop; head_sha: c46c1d3.
 - **2026-12-10 iter 7** (run 2, iter 2) — verdict: APPROVE; mergeable: MERGEABLE; findings_hash: empty; threads_open: 0; action: stop; head_sha: a9739df.
 - **2026-12-10 iter 8** (run 3, iter 1) — verdict: COMMENT; mergeable: MERGEABLE; findings_hash: eb97b92f1e80c573dea4de1e9b7669c7c8f65e12ad10549efef25fa1fb14d1a9; threads_open: 0; action: autofix+push; head_sha: 73fef89.
+- **2026-12-10 iter 9** (run 3, iter 2) — verdict: APPROVE; mergeable: MERGEABLE; findings_hash: empty; threads_open: 0; action: stop; head_sha: c144ed1.
 
 ## Gate verdict
 
@@ -435,4 +436,24 @@ Disposition: presented to the operator via plan-html and approved on the first p
     - non-goals — PASS
     - doc accuracy — PASS — regression_of not needed (type: added)
     - decision records — PASS — check: 0 rule(s) ok; lint 9 ok; 3 proposed, none accepted; no conflicts with the 6 relevant records
+  - 2026-12-10 proposed records: none — verdict set no direction
+- **2026-12-10** — verdict: PASS; phase: 1/3; checks: 11 passed / 0 failed / 0 followups / 3 deferred; followups: none; one-line: the live E2E in a private scratch repo proved every P1 criterion the earlier gate left open (see Progress); P2 and P3 are deferred to phases 2 and 3.
+  - 2026-12-10 dimensions:
+    - acceptance — PASS:
+      - two features to PR in separate worktrees, with 0 Edit/Write or file-writing Bash calls in the 3 coordinator transcripts (PR #4, #5, #6);
+      - no merge without a record: `authorize merge` escalated three times and nothing merged;
+      - covered vs uncovered: `auto_approved stop=plan` for 002, escalation for 001 and 003;
+      - kill/restart: fresh sessions 66e99f8b and fe9670ea reconciled and re-dispatched nothing finished;
+      - park/resume without research;
+      - cap: `cap_reached` held 003;
+      - metrics;
+      - routing: review PR #4 went to review-pr;
+      - board and hook: fixture tests;
+      - all phases: CI green.
+      DEFERRED (phase > 1): P2 jobs, P2 job status, P3 research.
+    - non-goals — PASS
+    - doc accuracy — PASS:
+      - accept-in-chat is documented once (`docs/decisions/README.md` and its template) and every proposing skill points to it;
+      - changesets 098-accept-in-chat (changed) and 098-metric-identity (fixed).
+    - decision records — PASS — lint ok; check: 0 rule(s) ok. Accepting in chat fits `only-the-operator-accepts-or-supersedes-decision-r`, which requires an explicit request in the current session.
   - 2026-12-10 proposed records: none — verdict set no direction
