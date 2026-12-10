@@ -239,6 +239,15 @@ test_stale_lock_is_broken_and_numeric_args_checked() {
     assert_contains "$(coord unregister '')" "reason=usage"
 }
 
+test_end_removes_only_this_repo_from_active_list() {
+    setup; mkdir -p "$T/home"; printf '/other/repo/.git\n%s\n' "$COMMON" > "$T/home/coordinator-active"
+    assert_contains "$(coord end)" "RESULT: PASS cmd=end" || return 1
+    assert_eq "$(cat "$T/home/coordinator-active")" "/other/repo/.git" || return 1
+    printf '%s\n' "$COMMON" > "$T/home/coordinator-active"; coord end >/dev/null
+    [ ! -e "$T/home/coordinator-active" ] || { echo "  active list left behind" >&2; return 1; }
+    assert_eq "$(find "$T/home" -name '.coordinator-active.*' | wc -l | tr -d ' ')" 0
+}
+
 test_reclaim_refuses_live_worktree() {
     setup; stream 092 RESEARCH; reg 092 "$OLD_EPOCH"
     git worktree add -q "$T/wt92" feature/92-feat-092

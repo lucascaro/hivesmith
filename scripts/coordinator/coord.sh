@@ -128,7 +128,10 @@ LOCK="$STATE_DIR/.lock"
 lock() {
     local i=0
     until mkdir "$LOCK" 2>/dev/null; do
-        [ -n "$(find "$LOCK" -maxdepth 0 -mmin +2 2>/dev/null)" ] && { rmdir "$LOCK" 2>/dev/null; continue; }
+        # Break a stale lock by atomic rename, so only one waiter can win it.
+        if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +2 2>/dev/null)" ] && mv "$LOCK" "$LOCK.stale.$$" 2>/dev/null; then
+            rm -rf "$LOCK.stale.$$"
+        fi
         i=$((i + 1)); [ "$i" -lt 100 ] || die locked "path=$LOCK" 75
         sleep 0.1
     done
@@ -395,9 +398,11 @@ begin)
 end)
     rm -f "$STATE_DIR/session"
     if [ -f "$HSHOME/coordinator-active" ]; then
-        grep -vxF "$COMMON" "$HSHOME/coordinator-active" > "$HSHOME/coordinator-active.tmp" || true
-        if [ -s "$HSHOME/coordinator-active.tmp" ]; then mv "$HSHOME/coordinator-active.tmp" "$HSHOME/coordinator-active"
-        else rm -f "$HSHOME/coordinator-active" "$HSHOME/coordinator-active.tmp"; fi
+        # ponytail: a begin in another repo racing this rewrite can lose its line; it is re-added on its next begin.
+        tmp="$(mktemp "$HSHOME/.coordinator-active.XXXXXX")"
+        grep -vxF -- "$COMMON" "$HSHOME/coordinator-active" > "$tmp" || true
+        if [ -s "$tmp" ]; then mv "$tmp" "$HSHOME/coordinator-active"
+        else rm -f "$HSHOME/coordinator-active" "$tmp"; fi
     fi
     echo "RESULT: PASS cmd=end"
     ;;
