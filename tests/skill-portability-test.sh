@@ -122,6 +122,7 @@ has skills/feature-loop/SKILL.md 'proposed records: none — no direction-settin
 has skills/merge-gate/SKILL.md 'proposed records: none — verdict set no direction'
 has skills/feature-loop/SKILL.md 'only after the operator answered **Accept** for that record in this session'
 has skills/feature-loop/SKILL.md 'Never in park mode.'
+has skills/feature-loop/SKILL.md 'Never resume the first reviewer with a message'
 has docs/decisions/README.md '### Accepting in chat'
 has templates/docs/decisions/README.md '### Accepting in chat'
 has templates/docs/decisions/README.md '**The operator only**'

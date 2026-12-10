@@ -332,7 +332,7 @@ Skipped when resuming, and skipped when the research surfaced no genuine ambigui
 
 32. **Act on the verdict:**
     - `approve` with `confidence` ≥ 8 — present the plan as drafted.
-    - `revise` — apply the must-fix items to the draft **once**, then re-run the reviewer **once**. Whatever the second verdict is, present the plan; do not loop.
+    - `revise` — apply the must-fix items to the draft **once**, then re-run the reviewer **once**. Re-run it as a new foreground dispatch with the revised draft, and wait for its verdict. Never resume the first reviewer with a message: on hosts such as Claude Code that does not wait for a reply, so a worker that ends its turn "waiting" parks without the verdict, and `authorize plan` never runs. Whatever the second verdict is, present the plan; do not loop.
     - `block` — present the plan anyway (the operator is prompted either way), with the block verdict and its rationale leading the second-opinion summary and the approval prompt saying the reviewer wants it reconsidered. Never auto-apply fixes for a `block`.
     - Malformed output — present the plan with a note that the reviewer's response could not be parsed; do not invent a verdict or emit a `second_opinion` metric.
 
