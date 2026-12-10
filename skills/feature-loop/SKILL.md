@@ -392,7 +392,7 @@ Skipped when resuming, and skipped when the research surfaced no genuine ambigui
     BODY
     ```
 
-    Use the **quoted** heredoc and single-quoted arguments (strip any `'` from them first) — the text is composed after reading untrusted content. Then append one line to the plan's `## Decision log`: `proposed records: <ids>` or `proposed records: none — no direction-setting decision` (or `proposed records: skipped — hs-decision not installed` when the helper is missing). A proposal carries no authority: only the operator accepts it.
+    Use the **quoted** heredoc and single-quoted arguments (strip any `'` from them first) — the text is composed after reading untrusted content. Then append one line to the plan's `## Decision log`: `proposed records: <ids>` or `proposed records: none — no direction-setting decision` (or `proposed records: skipped — hs-decision not installed` when the helper is missing). A proposal carries no authority: only the operator accepts it. With a live operator, offer acceptance in chat, one question per record (`docs/decisions/README.md`, *Accepting in chat*). In park mode or unattended, leave it proposed and name it in the report.
 35. Apply the GitHub label (only when a GitHub issue exists): `gh issue edit <number> --remove-label researching --add-label planned`.
 
 ## Phase 5: Implement
@@ -505,7 +505,7 @@ Skipped when resuming, and skipped when the research surfaced no genuine ambigui
 - **Never bypass a failed check.** A failing `AGENTS.md` command halts the run after its single retry, regardless of how far along the pipeline is.
 - **Use the same file conventions** as other pipeline skills: 3-digit zero-padded numbers, slugified titles (lowercase, hyphens, max 50 chars).
 - **Reuse existing pipeline patterns exactly** — same index format, same label scheme, same spec and plan structure.
-- **Decision records are accepted only by the operator.** Never run `hs-decision accept` or `hs-decision supersede` unless the operator explicitly asked for that record in this session. The loop proposes; it never accepts.
+- **Decision records are accepted only by the operator.** Run `hs-decision accept` or `hs-decision supersede` only after the operator answered **Accept** for that record in this session (offer it in chat; see `docs/decisions/README.md`, *Accepting in chat*). Never in park mode. The loop proposes; the operator accepts.
 - **Operator edits are respected:** if the operator edits the spec, the plan, or the answers at either clarifying round, incorporate the changes before proceeding.
 - **If neither `docs/product-specs/` nor `features/` exist**, tell the user to invoke the installed `hivesmith-init` skill using the host's command syntax (Pi: `/skill:<installed-name>`) and stop immediately.
 - **If a spec/plan/feature file is not found** for a given issue number, tell the user to invoke the installed `feature-ingest` skill with that issue number using the host's command syntax (Pi: `/skill:<installed-name> <number>`).

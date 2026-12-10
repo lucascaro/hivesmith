@@ -8,7 +8,7 @@
 #   ## Context ... ## Decision ... ## Consequences ...
 #   BODY
 #   hs-decision list [--status accepted|proposed|superseded|all]   (default: accepted)
-#   hs-decision accept <slug>          operator only — never run by an agent unprompted
+#   hs-decision accept <slug>          operator only — an agent runs it only on the operator's in-chat Accept
 #   hs-decision supersede <old> <new>  operator only — also accepts <new>
 #   hs-decision lint
 #   hs-decision check                  fail if code matches an accepted record's forbid:

@@ -386,6 +386,7 @@ Disposition: presented to the operator via plan-html and approved on the first p
   - **The self-edit hook runs on PostToolUse, not PreToolUse.** PostToolUse's `additionalContext` is the documented way to put a warning in front of the model, and a hook that never blocks loses nothing by firing after the call. It still never denies.
   - **The worker finds feature-loop's SKILL.md as a sibling of the installed coordinator skill** (`<dir>/<prefix>feature-loop/`), not by reading `.hivesmith.toml`. The installed layout is the ground truth for the prefix, whatever the scope.
   - **Skill text names the helper as "`hs-coordinator` in `~/.hivesmith/bin`".** The literal `bin/hs-coordinator` matches the golden-principle-5 `/hs-<skill>` check, because the skill is named `coordinator`.
+- 2026-12-10 operator correction during E2E: "I don't want to have to run cli commands to accept adr records". Decided: accept in chat. A proposing skill with a live operator asks Accept / Leave proposed per record and runs `hs-decision accept` on Accept; park-mode workers never accept; the coordinator offers worker-proposed records and carries `accept <slug>` in the next brief. Fits accepted record `only-the-operator-accepts-or-supersedes-decision-r` (explicit request in the current session), so no supersede.
 
 ## Progress
 

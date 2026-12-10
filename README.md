@@ -95,7 +95,7 @@ One-time scaffolding copied into your project by `/hivesmith-init`:
 
 - Pipeline skills propose records automatically when a plan, gate or brainstorm sets direction. Per-feature choices stay in the exec plan.
 - Triage, plan review, brainstorm and `/feature-loop` read the accepted records and cite any conflict as `conflicts with docs/decisions/<YYYYMMDD>-<slug>.md`.
-- Only the operator accepts or supersedes a record.
+- Only the operator accepts or supersedes a record, by answering **Accept** when an agent offers it in chat. No CLI is needed.
 - When you correct an agent, it proposes a record in the same session. If the mistake is a code pattern, the record carries a `forbid:` regex and `paths:`, and once you accept it, `hs-decision check` fails whenever the mistake comes back. `check` runs through `/feature-implement`'s build/test list and `/doc-garden`. It doesn't run in your CI unless you add it there.
 - `/doc-garden` reports record drift and opens one PR pruning stale proposals and superseded records.
 - An accepted record can stand in for the plan stop or the merge stop, and only through `hs-decision authorize`, which `/feature-loop` runs before each stop. A record opts in with `authorizes: plan` and/or `merge`.

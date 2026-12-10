@@ -138,7 +138,7 @@ On `RESULT: PASS ... branch=<b> base=<ref>`, spawn **one background worker** wit
 > 2. Read `<path to the installed feature-loop SKILL.md>` and follow it for `<NNN> --park` [`--number <NNN> "<description>"` for a reserved number]. Do not invoke it as a slash command or through a skill tool: it is not model-invocable. Follow it in this thread.
 > 3. Operator answer to carry, if any: `<stop>: <answer verbatim>`. Record it in the plan's Decision log as `operator answer (via coordinator): ...`, remove the `## Pending decision` section, and resume at that stop. Do not redo research.
 > 4. File a GitHub issue for any unrelated problem you discover, rather than fixing it here.
-> 5. Never merge, release, force-push, `git clean`, drop stash entries, or delete branches or worktrees, except a merge that `hs-decision authorize merge` authorized inside feature-loop. Never accept or supersede decision records.
+> 5. Never merge, release, force-push, `git clean`, drop stash entries, or delete branches or worktrees, except a merge that `hs-decision authorize merge` authorized inside feature-loop. Never accept or supersede decision records, except an `accept <slug>` carried in step 3: run `hs-decision accept <slug>`, then commit and push.
 > 6. Before you end, for any reason, run `git switch --detach`. Then report in at most 5 lines: the stage reached, the PR if any, and the parked stop if any.
 
 Resolve the feature-loop path from where this skill is installed. It is a sibling directory with the same prefix: if this skill is `<dir>/<prefix>coordinator/SKILL.md`, read `<dir>/<prefix>feature-loop/SKILL.md`. Pass the absolute path.
@@ -154,7 +154,7 @@ Do not trust the report: run `hs-coordinator reconcile` and act on the state it 
 ## Rules
 
 - **The coordinator merges, releases and destroys nothing.** A merge happens only in a worker: through `hs-decision authorize merge` exit 0, or after the operator's explicit "merge" for that PR, carried in the brief. Never batch merge approvals the operator did not see individually.
-- **Never accept or supersede a decision record** (`only-the-operator-accepts-or-supersedes-decision-r`).
+- **Never accept or supersede a decision record on your own** (`only-the-operator-accepts-or-supersedes-decision-r`). When a worker reports a proposed record, offer it to the operator in chat (`docs/decisions/README.md`, *Accepting in chat*). On **Accept**, a record already on the default branch is accepted, committed and pushed in this checkout; a record on a feature branch is carried as `accept <slug>` in that stream's next brief, and the worker runs it.
 - **No permission laundering.** If an action was denied to you or to a worker, report it to the operator. Never re-run it or hand it to another agent.
 - **Reconcile before acting, every time.** The TSV and the board are derived; the branches and gh are the truth. When `gh` is offline, change nothing that depends on PR state.
 - **Delegate reading.** A question that needs reading across many files goes to a subagent; keep its conclusion, not its reads.
