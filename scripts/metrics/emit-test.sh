@@ -253,7 +253,7 @@ fi
 out="$("$TOOL" --event gate_verdict --field feature=011 --field verdict=PASS \
         --field acceptance=PASS --field non_goals=PASS --field doc_accuracy=PASS \
         --backfilled --backfill-source 'docs/exec-plans/completed/011-x.md:461' --dry-run 2>&1)"
-if printf '%s' "$out" | grep -q '"backfilled": true' && printf '%s' "$out" | grep -q '011-x.md:461'; then
+if grep -q '"backfilled": true' <<<"$out" && grep -q '011-x.md:461' <<<"$out"; then
   ok test_backfilled_rows_are_marked
 else
   bad test_backfilled_rows_are_marked "$out"

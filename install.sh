@@ -288,7 +288,7 @@ fi
 # The daily cron this check replaced. Kept only to migrate it away (install,
 # update) and to clean it up (uninstall).
 CRON_GREP='hivesmith/install.sh --update\|hivesmith .*install.sh.* --update'
-has_hivesmith_cron() { crontab -l 2>/dev/null | grep -q "$CRON_GREP"; }
+has_hivesmith_cron() { grep -q -- "$CRON_GREP" < <(crontab -l 2>/dev/null); }
 remove_hivesmith_cron() {
     if [[ "$DRY_RUN" == "1" ]]; then
         say "DRY: remove hivesmith crontab entry"

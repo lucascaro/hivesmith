@@ -14,7 +14,7 @@ PASS=0; FAIL=0
 ok()   { PASS=$((PASS+1)); printf '  ok    %s\n' "$1"; }
 bad()  { FAIL=$((FAIL+1)); printf '  FAIL  %s\n     -> %s\n' "$1" "$2"; }
 check(){ # name  expected-substring  actual
-  if printf '%s' "$3" | grep -qF -- "$2"; then ok "$1"; else bad "$1" "wanted '$2' in: $(printf '%s' "$3" | tr '\n' '|' | tail -c 200)"; fi
+  if grep -qF -- "$2" <<<"$3"; then ok "$1"; else bad "$1" "wanted '$2' in: $(printf '%s' "$3" | tr '\n' '|' | tail -c 200)"; fi
 }
 
 REPO="$(mktemp -d)"; trap 'rm -rf "$REPO"' EXIT
@@ -91,7 +91,7 @@ check "resolves a section-relative path by unique suffix" "1 matched by unique s
 # 6. Bug 3: a bare dependency filename is not evidence of anything.
 check "excludes a bare unresolvable name instead of blaming it" "unresolvable 1" "$OUT"
 check "and does not report it as a miss" "no-miss" \
-      "$(printf '%s' "$OUT" | grep -q 'miss.*state\.go' && echo blamed || echo no-miss)"
+      "$(grep -q 'miss.*state\.go' <<<"$OUT" && echo blamed || echo no-miss)"
 
 # 7. Bug 4: citing a file the plan intends to create is the plan working.
 check "reports a not-yet-created file as planned, not missing" "planned=1" "$RESULT"
