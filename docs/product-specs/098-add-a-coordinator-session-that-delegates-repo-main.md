@@ -5,7 +5,7 @@ type: enhancement
 complexity: L
 priority: P2
 pr: 109
-stage: REVIEW
+stage: GATE
 ---
 
 # Add a coordinator session that delegates repo maintenance to subagents and runs periodic jobs
