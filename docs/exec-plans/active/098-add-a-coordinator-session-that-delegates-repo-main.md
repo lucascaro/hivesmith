@@ -398,6 +398,8 @@ Disposition: presented to the operator via plan-html and approved on the first p
   - Park mode in feature-loop, plus the matching review-loop, autofix, merge-gate and changelog-update changes.
   - Installer, CI, AGENTS.md, README, template and config wiring.
 
+- **2026-12-10**: Gate NEEDS_FOLLOWUP. These P1 criteria need a live run: two features to PR, merge only under a record, covered vs uncovered autonomy, kill and restart, worker park and resume, routing. The operator chose to run the end-to-end checks before merging.
+
 ## Open questions
 
 <Anything that needs human judgment before this plan can land. Empty when complete.>
@@ -420,3 +422,10 @@ Disposition: presented to the operator via plan-html and approved on the first p
 <Filled by `/merge-gate` before the PR merges. Append-only; one entry per gate run. Stage advances to DONE only when the latest entry is PASS *and* the plan declares no non-final `Phase:` — a `Phase: N of M` with `N < M` records a per-phase PASS and holds the spec at GATE.>
 
 - **<date>** — verdict: <PASS|FAIL|NEEDS_FOLLOWUP>; phase: <N/M or —>; checks: <bullet summary>; followups: <issue numbers or "none">; one-line: <summary>.
+- **2026-12-10** — verdict: NEEDS_FOLLOWUP; phase: 1/3; checks: 5 passed / 0 failed / 7 followups / 3 deferred; followups: none; one-line: tests and docs check out; the P1 criteria that need a live coordinator run are unproven. The operator chose to run the live checks before merging.
+  - 2026-12-10 dimensions:
+    - acceptance — NEEDS_FOLLOWUP — pass: board, hook, reconcile fixture, cap and overlap, metrics. Follow-up (a live run is needed): two features to PR, merge only under a record, covered vs uncovered autonomy, kill and restart, worker park and resume, routing. "All phases" closes on green CI. P2 and P3 are deferred to later phases.
+    - non-goals — PASS
+    - doc accuracy — PASS — regression_of not needed (type: added)
+    - decision records — PASS — check: 0 rule(s) ok; lint 9 ok; 3 proposed, none accepted; no conflicts with the 6 relevant records
+  - 2026-12-10 proposed records: none — verdict set no direction
